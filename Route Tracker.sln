@@ -13,7 +13,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		Stuff to add.md = Stuff to add.md
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-Plugin-Base", "..\Route-Plugin-Base\Route-Plugin-Base.csproj", "{5144C127-3BA8-8337-A05D-34D607E9EEBD}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-Plugin-Base", "..\PluginBase\Route-Plugin-Base.csproj", "{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-AC4", "..\AC4\Route-AC4.csproj", "{FA666737-059A-6226-8625-E94872255B4E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-GoW", "..\GOW2018\Route-GoW.csproj", "{EC612256-A688-0CAC-2826-87F50C3212AF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -25,10 +29,18 @@ Global
 		{CDA44B7F-D5AC-450A-923C-9D9F83E50051}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CDA44B7F-D5AC-450A-923C-9D9F83E50051}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CDA44B7F-D5AC-450A-923C-9D9F83E50051}.Release|Any CPU.Build.0 = Release|Any CPU
-		{5144C127-3BA8-8337-A05D-34D607E9EEBD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{5144C127-3BA8-8337-A05D-34D607E9EEBD}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{5144C127-3BA8-8337-A05D-34D607E9EEBD}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{5144C127-3BA8-8337-A05D-34D607E9EEBD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FA666737-059A-6226-8625-E94872255B4E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FA666737-059A-6226-8625-E94872255B4E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FA666737-059A-6226-8625-E94872255B4E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FA666737-059A-6226-8625-E94872255B4E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EC612256-A688-0CAC-2826-87F50C3212AF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EC612256-A688-0CAC-2826-87F50C3212AF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EC612256-A688-0CAC-2826-87F50C3212AF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EC612256-A688-0CAC-2826-87F50C3212AF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
