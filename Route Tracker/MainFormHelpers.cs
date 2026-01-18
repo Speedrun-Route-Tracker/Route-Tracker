@@ -1,8 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Windows.Forms;
-using System.Drawing;
-using System.Runtime.Versioning;
+﻿using Route_Plugin_Base;
 
 namespace Route_Tracker
 {
@@ -367,14 +363,14 @@ namespace Route_Tracker
             if (advancedMode)
             {
                 // In advanced mode, can complete any entry (even if already completed)
-                routeManager.CompleteEntry(mainForm.routeGrid, targetEntry);
+                routeManager.CompleteEntry(targetEntry, mainForm);
             }
             else
             {
                 // In normal mode, only complete if not already completed
                 if (!targetEntry.IsCompleted)
                 {
-                    routeManager.CompleteEntry(mainForm.routeGrid, targetEntry);
+                    routeManager.CompleteEntry(targetEntry, mainForm);
                 }
             }
 
@@ -415,13 +411,10 @@ namespace Route_Tracker
         Justification = "because i said so")]
         private static void ProcessUndoAction(MainForm mainForm, RouteManager routeManager, RouteEntry targetEntry, bool advancedMode)
         {
+            routeManager.UndoEntry(mainForm, targetEntry);
+            UpdateCompletionStats(mainForm, routeManager);
+            mainForm.UpdateCurrentLocationLabel();
             // Undo works if the entry is completed or skipped
-            if (targetEntry.IsCompleted || targetEntry.IsSkipped)
-            {
-                routeManager.UndoEntry(mainForm.routeGrid, targetEntry);
-                UpdateCompletionStats(mainForm, routeManager);
-                mainForm.UpdateCurrentLocationLabel();
-            }
         }
 
         // ==========MY NOTES==============

@@ -1,12 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
+﻿using System.Diagnostics;
 using System.Runtime.Versioning;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-using Route_Tracker.Properties;
+using System.Reflection;
+using Route_Plugin_Base;
 
 namespace Route_Tracker
 {
@@ -1217,11 +1212,60 @@ namespace Route_Tracker
             if (statsWindow == null || statsWindow.IsDisposed)
                 statsWindow = new StatsWindow();
 
-            if (gameConnectionManager.GameStats is IGameStats stats)
+            var gs = gameConnectionManager?.GameStats;
+            if (gs != null)
             {
-                var statsDict = stats.GetStatsAsDictionary();
-                string statsText = BuildStatsText(statsDict);
-                statsWindow.UpdateStats(statsText);
+                try
+                {
+                    // Prefer plugin-level full-text override
+                    Dictionary<string, object>? statsDict = null;
+                    try
+                    {
+                        // Many plugins expose GetStatsAsDictionary (existing), use it if present
+                        MethodInfo? getMethod = gs.GetType().GetMethod("GetStatsAsDictionary", Type.EmptyTypes);
+                        if (getMethod != null)
+                        {
+                            var obj = getMethod.Invoke(gs, null);
+                            if (obj is Dictionary<string, object> dict)
+                                statsDict = dict;
+                        }
+                    }
+                    catch { /* ignore and try reflection fallbacks below */ }
+
+                    // If we have stats dictionary, try to build text with possible provider overrides
+                    if (statsDict != null)
+                    {
+                        string gameName = gs.GetType().Name;
+                        string statsText = BuildStatsText(statsDict, gs, gameName);
+                        statsWindow.UpdateStats(statsText);
+                    }
+                    else
+                    {
+                        // Try direct plugin text override
+                        MethodInfo? textMethod = gs.GetType().GetMethod("GetStatsDisplayText", Type.EmptyTypes);
+                        if (textMethod != null)
+                        {
+                            var result = textMethod.Invoke(gs, null) as string;
+                            if (!string.IsNullOrEmpty(result))
+                            {
+                                statsWindow.UpdateStats(result);
+                            }
+                            else
+                            {
+                                statsWindow.UpdateStats("No stats available. Connect to a game first.");
+                            }
+                        }
+                        else
+                        {
+                            statsWindow.UpdateStats("No stats available. Connect to a game first.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"ShowStatsWindow error: {ex.Message}");
+                    statsWindow.UpdateStats("Error retrieving stats.");
+                }
             }
             else
             {
@@ -1266,45 +1310,149 @@ namespace Route_Tracker
 
         // ==========MY NOTES==============
         // Builds the formatted stats text for display in the stats window
-        private static string BuildStatsText(Dictionary<string, object> statsDict)
+        private static string BuildStatsText(Dictionary<string, object> statsDict, object? provider = null, string? gameName = null)
         {
-            float exactPercentage = 0f;
-            if (statsDict.TryGetValue("Exact Percentage", out var obj))
+            // If provider offers a full text override, use it.
+            if (provider != null)
             {
-                if (obj is float f)
-                    exactPercentage = f;
-                else if (obj is double d)
-                    exactPercentage = (float)d;
-                else if (obj is string s && float.TryParse(s, out var parsed))
-                    exactPercentage = parsed;
-                else if (obj is int i)
-                    exactPercentage = i;
+                try
+                {
+                    MethodInfo? textMethod = provider.GetType().GetMethod("GetStatsDisplayText", Type.EmptyTypes);
+                    if (textMethod != null && textMethod.ReturnType == typeof(string))
+                    {
+                        var result = textMethod.Invoke(provider, null) as string;
+                        if (!string.IsNullOrEmpty(result))
+                            return result;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Plugin GetStatsDisplayText error: {ex.Message}");
+                    // fall back to other approaches
+                }
             }
 
-            string exactPercentageText;
-            if (Math.Round(exactPercentage, 2) >= 100.0f)
-                exactPercentageText = "100%";
-            else
-                exactPercentageText = $"{exactPercentage:F2}%";
+            // Try to obtain ordering or label map from provider (optional)
+            IEnumerable<string>? preferredOrder = null;
+            Dictionary<string, string>? labelMap = null;
 
-            return $"Completion Percentage: {statsDict.GetValueOrDefault("Completion Percentage", 0)}%\n" +
-                   $"Completion Percentage Exact: {exactPercentageText}\n" +
-                   $"Viewpoints Completed: {statsDict.GetValueOrDefault("Viewpoints", 0)}\n" +
-                   $"Myan Stones Collected: {statsDict.GetValueOrDefault("Myan Stones", 0)}\n" +
-                   $"Buried Treasure Collected: {statsDict.GetValueOrDefault("Buried Treasure", 0)}\n" +
-                   $"AnimusFragments Collected: {statsDict.GetValueOrDefault("Animus Fragments", 0)}\n" +
-                   $"AssassinContracts Completed: {statsDict.GetValueOrDefault("Assassin Contracts", 0)}\n" +
-                   $"NavalContracts Completed: {statsDict.GetValueOrDefault("Naval Contracts", 0)}\n" +
-                   $"LetterBottles Collected: {statsDict.GetValueOrDefault("Letter Bottles", 0)}\n" +
-                   $"Manuscripts Collected: {statsDict.GetValueOrDefault("Manuscripts", 0)}\n" +
-                   $"Music Sheets Collected: {statsDict.GetValueOrDefault("Music Sheets", 0)}\n" +
-                   $"Forts Captured: {statsDict.GetValueOrDefault("Forts", 0)}\n" +
-                   $"Taverns unlocked: {statsDict.GetValueOrDefault("Taverns", 0)}\n" +
-                   $"Total Chests Collected: {statsDict.GetValueOrDefault("Chests", 0)}\n" +
-                   $"Story Missions Completed: {statsDict.GetValueOrDefault("Story Missions", 0)}\n" +
-                   $"Templar Hunts Completed: {statsDict.GetValueOrDefault("Templar Hunts", 0)}\n" +
-                   $"Legendary Ships Defeated: {statsDict.GetValueOrDefault("Legendary Ships", 0)}\n" +
-                   $"Treasure Maps Collected: {statsDict.GetValueOrDefault("Treasure Maps", 0)}";
+            if (provider != null)
+            {
+                try
+                {
+                    MethodInfo? orderMethod = provider.GetType().GetMethod("GetStatsDisplayOrder", Type.EmptyTypes);
+                    if (orderMethod != null)
+                    {
+                        var obj = orderMethod.Invoke(provider, null);
+                        if (obj is IEnumerable<string> seq)
+                            preferredOrder = seq.ToList();
+                    }
+
+                    MethodInfo? mapMethod = provider.GetType().GetMethod("GetStatsDisplayMap", Type.EmptyTypes);
+                    if (mapMethod != null)
+                    {
+                        var obj = mapMethod.Invoke(provider, null);
+                        if (obj is IDictionary<string, string> dict)
+                            labelMap = dict.ToDictionary(k => k.Key, v => v.Value, StringComparer.OrdinalIgnoreCase);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Plugin display-order/map error: {ex.Message}");
+                    // fall through to default formatting
+                }
+            }
+
+            // Default (AC4-style) formatter behavior if no provider override provided
+            static string DefaultFormat(Dictionary<string, object> d, IEnumerable<string>? order, Dictionary<string, string>? labels, string? name)
+            {
+                if (d == null || d.Count == 0)
+                    return "No stats available.";
+
+                var sb = new System.Text.StringBuilder();
+
+                if (!string.IsNullOrEmpty(name))
+                {
+                    sb.AppendLine($"Game: {name}");
+                    sb.AppendLine(new string('-', Math.Min(60, $"Game: {name}".Length)));
+                }
+
+                // Helper to get typed values
+                static T? Get<T>(Dictionary<string, object> dict, string key, T? defaultValue = default)
+                {
+                    if (dict.TryGetValue(key, out var v) && v is T t) return t;
+                    return defaultValue;
+                }
+
+                float exact = Get<float?>(d, "Exact Percentage", default) ?? 0f;
+                string exactText = Math.Round(exact, 2) >= 100.0f ? "100%" : $"{exact:F2}%";
+
+                if (d.ContainsKey("Exact Percentage") || d.ContainsKey("Completion Percentage"))
+                {
+                    if (d.ContainsKey("Completion Percentage"))
+                        sb.AppendLine($"Completion Percentage: {Get<int>(d, "Completion Percentage", 0)}%");
+                    if (d.ContainsKey("Exact Percentage"))
+                        sb.AppendLine($"Completion Percentage Exact: {exactText}");
+                    sb.AppendLine();
+                }
+
+                // Preferred key list (keeps AC4 familiarity if plugin doesn't provide order)
+                var defaultPreferred = new[]
+                {
+            "Viewpoints", "Myan Stones", "Buried Treasure", "Animus Fragments",
+            "Assassin Contracts", "Naval Contracts", "Letter Bottles", "Manuscripts",
+            "Music Sheets", "Forts", "Taverns", "Chests", "Story Missions",
+            "Templar Hunts", "Legendary Ships", "Treasure Maps"
+        };
+
+                var printed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                // Print in provider-specified order first, else preferred list
+                if (order != null)
+                {
+                    foreach (var key in order)
+                    {
+                        if (d.TryGetValue(key, out var val))
+                        {
+                            string label = labels != null && labels.TryGetValue(key, out var l) ? l : key;
+                            sb.AppendLine($"{label}: {val}");
+                            printed.Add(key);
+                        }
+                    }
+                    sb.AppendLine();
+                }
+
+                foreach (var key in defaultPreferred)
+                {
+                    if (printed.Contains(key)) continue;
+                    if (d.TryGetValue(key, out var val))
+                    {
+                        string label = labels != null && labels.TryGetValue(key, out var l) ? l : key;
+                        sb.AppendLine($"{label}: {val}");
+                        printed.Add(key);
+                    }
+                }
+
+                // Then remaining keys alphabetically
+                var remaining = d.Keys
+                                 .Where(k => !printed.Contains(k)
+                                             && !string.Equals(k, "Exact Percentage", StringComparison.OrdinalIgnoreCase)
+                                             && !string.Equals(k, "Completion Percentage", StringComparison.OrdinalIgnoreCase))
+                                 .OrderBy(k => k, StringComparer.OrdinalIgnoreCase);
+
+                foreach (var key in remaining)
+                {
+                    if (d.TryGetValue(key, out var val))
+                    {
+                        string label = labels != null && labels.TryGetValue(key, out var l) ? l : key;
+                        sb.AppendLine($"{label}: {val}");
+                    }
+                }
+
+                return sb.ToString().TrimEnd();
+            }
+
+            return DefaultFormat(statsDict, preferredOrder, labelMap, gameName);
         }
 
         // ==========MY NOTES==============
@@ -1324,44 +1472,14 @@ namespace Route_Tracker
         {
             if (statsWindow != null && statsWindow.Visible)
             {
-                // Safely extract "Exact Percentage" as float
-                float exactPercentage = 0f;
-                var obj = e.GetValue<object>("Exact Percentage", 0f);
-                if (obj is float f)
-                    exactPercentage = f;
-                else if (obj is double d)
-                    exactPercentage = (float)d;
-                else if (obj is string s && float.TryParse(s, out var parsed))
-                    exactPercentage = parsed;
-                else if (obj is int i)
-                    exactPercentage = i;
+                if (e?.Stats == null || e.Stats.Count == 0)
+                {
+                    statsWindow.UpdateStats("No stats available.");
+                    return;
+                }
 
-                string exactPercentageText;
-                if (Math.Round(exactPercentage, 2) >= 100.0f)
-                    exactPercentageText = "100%";
-                else
-                    exactPercentageText = $"{exactPercentage:F2}%";
-
-                string statsText =
-                    $"Completion Percentage: {e.GetValue<int>("Completion Percentage", 0)}%\n" +
-                    $"Completion Percentage Exact: {exactPercentageText}\n" +
-                    $"Viewpoints Completed: {e.GetValue<int>("Viewpoints", 0)}\n" +
-                    $"Myan Stones Collected: {e.GetValue<int>("Myan Stones", 0)}\n" +
-                    $"Buried Treasure Collected: {e.GetValue<int>("Buried Treasure", 0)}\n" +
-                    $"AnimusFragments Collected: {e.GetValue<int>("Animus Fragments", 0)}\n" +
-                    $"AssassinContracts Completed: {e.GetValue<int>("Assassin Contracts", 0)}\n" +
-                    $"NavalContracts Completed: {e.GetValue<int>("Naval Contracts", 0)}\n" +
-                    $"LetterBottles Collected: {e.GetValue<int>("Letter Bottles", 0)}\n" +
-                    $"Manuscripts Collected: {e.GetValue<int>("Manuscripts", 0)}\n" +
-                    $"Music Sheets Collected: {e.GetValue<int>("Music Sheets", 0)}\n" +
-                    $"Forts Captured: {e.GetValue<int>("Forts", 0)}\n" +
-                    $"Taverns unlocked: {e.GetValue<int>("Taverns", 0)}\n" +
-                    $"Total Chests Collected: {e.GetValue<int>("Chests", 0)}\n" +
-                    $"Story Missions Completed: {e.GetValue<int>("Story Missions", 0)}\n" +
-                    $"Templar Hunts Completed: {e.GetValue<int>("Templar Hunts", 0)}\n" +
-                    $"Legendary Ships Defeated: {e.GetValue<int>("Legendary Ships", 0)}\n" +
-                    $"Treasure Maps Collected: {e.GetValue<int>("Treasure Maps", 0)}";
-
+                // No provider object available in the event; use dynamic formatting without provider-specific overrides.
+                string statsText = BuildStatsText(e.Stats);
                 statsWindow.UpdateStats(statsText);
             }
         }

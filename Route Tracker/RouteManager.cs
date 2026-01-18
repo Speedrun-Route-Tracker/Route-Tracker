@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.Linq;
 using System.Windows.Forms;
 using System.IO;
+using Route_AC4;
+using Route_Plugin_Base;
 
 namespace Route_Tracker
 {
@@ -12,6 +14,7 @@ namespace Route_Tracker
         private readonly string routeFilePath;
         private readonly GameConnectionManager gameConnectionManager;
         private List<RouteEntry> routeEntries = [];
+        private readonly CompletionManager completionManager;
 
         private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -31,6 +34,7 @@ namespace Route_Tracker
         {
             this.routeFilePath = routeFilePath;
             this.gameConnectionManager = gameConnectionManager;
+            completionManager = new CompletionManager(gameConnectionManager);
         }
 
         #region Route Loading
@@ -379,7 +383,7 @@ namespace Route_Tracker
             bool anyChanges = false;
 
             // Only check for 100% completion in AC4
-            bool isAC4Game = gameConnectionManager?.GameStats is AC4GameStats;
+            bool isAC4Game = gameConnectionManager?.GameStats is GameStats;
             bool isGameCompleted = false;
 
             if (isAC4Game)
@@ -496,7 +500,7 @@ namespace Route_Tracker
         private bool CheckCompletion(RouteEntry entry, GameStatsEventArgs stats)
         {
             // Delegate to the completion manager for game-specific logic
-            return CompletionManager.CheckEntryCompletion(entry, stats, gameConnectionManager);
+            return completionManager.CheckEntryCompletion(entry, stats);
         }
         #endregion
 
@@ -509,23 +513,23 @@ namespace Route_Tracker
 
         // Public method for completing any entry - used by hotkeys and manual actions
         // Handles UI updates and autosave automatically
-        public void CompleteEntry(DataGridView routeGrid, RouteEntry entry)
+        public void CompleteEntry(RouteEntry entry, MainForm mainform)
         {
             if (entry == null) return;
 
             entry.IsCompleted = true;
 
-            if (routeGrid.VirtualMode)
+            if (mainform.routeGrid.VirtualMode)
             {
                 // For virtual mode, just refresh the display
-                routeGrid.Invalidate();
-                SortRouteGridByCompletion(routeGrid);
-                SortingManager.ScrollToFirstIncomplete(routeGrid);
+                mainform.routeGrid.Invalidate();
+                mainform.ApplyCurrentSorting();
+                SortingManager.ScrollToFirstIncomplete(mainform.routeGrid);
             }
             else
             {
                 // Traditional mode - update grid rows
-                foreach (DataGridViewRow row in routeGrid.Rows)
+                foreach (DataGridViewRow row in mainform.routeGrid.Rows)
                 {
                     if (row.Tag == entry)
                     {
@@ -533,8 +537,8 @@ namespace Route_Tracker
                         break;
                     }
                 }
-                SortRouteGridByCompletion(routeGrid);
-                SortingManager.ScrollToFirstIncomplete(routeGrid);
+                SortRouteGridByCompletion(mainform.routeGrid);
+                SortingManager.ScrollToFirstIncomplete(mainform.routeGrid);
             }
 
             AutoSaveProgress();
@@ -572,39 +576,117 @@ namespace Route_Tracker
 
         // New undo feature that works on any completed or skipped entry
         // Brings back skipped entries and marks completed ones as incomplete
-        public void UndoEntry(DataGridView routeGrid, RouteEntry entry)
+        public void UndoEntry(MainForm mainform, RouteEntry entry)
         {
-            if (entry == null) return;
+            // If caller passed null-like entry or the entry isn't completed/skipped,
+            // pick the most recently changed entry (last completed or skipped).
+            if (entry == null || (!entry.IsCompleted && !entry.IsSkipped))
+            {
+                // Prefer last completed, then last skipped; use Id order if available.
+                RouteEntry? candidate = null;
+
+                // Check in-memory list (virtual mode uses routeEntries)
+                if (routeEntries != null && routeEntries.Count > 0)
+                {
+                    // Find last completed first
+                    candidate = routeEntries
+                        .Where(e => e.IsCompleted)
+                        .OrderByDescending(e => e.Id)
+                        .FirstOrDefault();
+
+                    // If none completed, find last skipped
+                    candidate ??= routeEntries
+                            .Where(e => e.IsSkipped)
+                            .OrderByDescending(e => e.Id)
+                            .FirstOrDefault();
+                }
+
+                // If we still don't have a candidate and grid is non-virtual, try scanning rows
+                if (candidate == null && !mainform.routeGrid.VirtualMode)
+                {
+                    for (int i = mainform.routeGrid.Rows.Count - 1; i >= 0; i--)
+                    {
+                        if (mainform.routeGrid.Rows[i].Tag is RouteEntry rowEntry && (rowEntry.IsCompleted || rowEntry.IsSkipped))
+                        {
+                            candidate = rowEntry;
+                            break;
+                        }
+                    }
+                }
+
+                if (candidate == null)
+                {
+                    // Nothing to undo
+                    return;
+                }
+
+                entry = candidate;
+            }
 
             bool wasSkipped = entry.IsSkipped;
+
+            // Mark as undone
             entry.IsCompleted = false;
             entry.IsSkipped = false;
 
-            if (routeGrid.VirtualMode)
+            if (mainform.routeGrid.VirtualMode)
             {
                 // For virtual mode, update row count and refresh
                 if (wasSkipped)
                 {
-                    routeGrid.RowCount = routeEntries.Count(e => !e.IsSkipped);
+                    mainform.routeGrid.RowCount = routeEntries?.Count(e => !e.IsSkipped) ?? 0;
                 }
-                routeGrid.Invalidate();
-                SortRouteGridByCompletion(routeGrid);
-                SortingManager.ScrollToFirstIncomplete(routeGrid);
+
+                mainform.routeGrid.Invalidate();
+
+                // Re-apply sorting using user preference (MainForm.ApplyCurrentSorting) when possible.
+                if (mainform.routeGrid.FindForm() is MainForm mainForm)
+                {
+                    mainForm.ApplyCurrentSorting();
+                }
+                else
+                {
+                    // Fallback to previous behavior
+                    SortRouteGridByCompletion(mainform.routeGrid);
+                }
+
+                SortingManager.ScrollToFirstIncomplete(mainform.routeGrid);
             }
             else
             {
                 // Traditional mode
                 if (wasSkipped)
                 {
-                    // Re-add to grid if it was skipped
+                    // Re-add to grid if it was skipped.
+                    // Insert at a sensible position by Id to preserve order when possible.
                     string completionMark = entry.IsCompleted ? "X" : "";
-                    int rowIndex = routeGrid.Rows.Add(entry.DisplayText, completionMark);
-                    routeGrid.Rows[rowIndex].Tag = entry;
+                    int insertIndex = -1;
+
+                    // Try to insert based on Id ordering if rows contain RouteEntry tags
+                    for (int i = 0; i < mainform.routeGrid.Rows.Count; i++)
+                    {
+                        if (mainform.routeGrid.Rows[i].Tag is RouteEntry existing && existing.Id > entry.Id)
+                        {
+                            insertIndex = i;
+                            break;
+                        }
+                    }
+
+                    if (insertIndex >= 0)
+                    {
+                        mainform.routeGrid.Rows.Insert(insertIndex, entry.DisplayText, completionMark);
+                        mainform.routeGrid.Rows[insertIndex].Tag = entry;
+                    }
+                    else
+                    {
+                        int rowIndex = mainform.routeGrid.Rows.Add(entry.DisplayText, completionMark);
+                        mainform.routeGrid.Rows[rowIndex].Tag = entry;
+                    }
                 }
                 else
                 {
-                    // Update existing row
-                    foreach (DataGridViewRow row in routeGrid.Rows)
+                    // Update existing row (clear completion mark)
+                    foreach (DataGridViewRow row in mainform.routeGrid.Rows)
                     {
                         if (row.Tag == entry)
                         {
@@ -613,8 +695,18 @@ namespace Route_Tracker
                         }
                     }
                 }
-                SortRouteGridByCompletion(routeGrid);
-                SortingManager.ScrollToFirstIncomplete(routeGrid);
+
+                // Re-apply sorting using user preference when possible.
+                if (mainform.routeGrid.FindForm() is MainForm mf)
+                {
+                    mf.ApplyCurrentSorting();
+                }
+                else
+                {
+                    SortRouteGridByCompletion(mainform.routeGrid);
+                }
+
+                SortingManager.ScrollToFirstIncomplete(mainform.routeGrid);
             }
 
             AutoSaveProgress();

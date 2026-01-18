@@ -40,7 +40,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="ProcessMemory64" Version="4.0.1-beta.20221205023454" />
+    <ProjectReference Include="..\..\AC4\Route-AC4.csproj" />
+    <ProjectReference Include="..\..\GOW2018\Route-GoW.csproj" />
+    <ProjectReference Include="..\..\PluginBase\Route-Plugin-Base.csproj" />
   </ItemGroup>
 
   <ItemGroup>

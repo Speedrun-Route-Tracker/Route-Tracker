@@ -1,26 +1,19 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.IO.Pipes;
-using System.Linq;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 using Route_Tracker.Properties;
+using Route_Plugin_Base;
 
 namespace Route_Tracker
 {
+    
     // ==========MY NOTES==============
     // This is the main connection manager that bridges the UI and game memory
     // It handles finding, starting, and connecting to games
     // Takes care of the entire connection lifecycle from launch to cleanup
     public class GameConnectionManager
     {
+        public readonly Dictionary<string, IGamePlugin> plugins;
         private IntPtr processHandle;
         private IntPtr baseAddress;
         private string currentProcess = string.Empty;
@@ -35,6 +28,15 @@ namespace Route_Tracker
         public GameStatsBase? GameStats => gameStats;
         public IntPtr ProcessHandle => processHandle;
         public IntPtr BaseAddress => baseAddress;
+        public string CurrentGameName { get; private set; } = string.Empty;
+        public GameConnectionManager()
+        {
+            plugins = new Dictionary<string, IGamePlugin>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Assassin's Creed 4", new Route_AC4.AC4Plugin() },
+                { "God of War 2018", new Route_GoW.GoWPlugin() }
+            };
+        }
 
         #region Process Management
         // Finds the game in running processes and gets access to its memory
@@ -226,19 +228,22 @@ namespace Route_Tracker
         // Starts the automatic refresh system to keep stats current
         public void InitializeGameStats(string gameName)
         {
-            if (processHandle != IntPtr.Zero && baseAddress != IntPtr.Zero)
-            {
-                // Create the correct stats object based on game
-                gameStats = gameName switch
-                {
-                    "Assassin's Creed 4" => new AC4GameStats(processHandle, baseAddress),
-                    "God of War 2018" => new GoW2018GameStats(processHandle, baseAddress),
-                    _ => throw new NotSupportedException($"Game {gameName} is not supported")
-                };
+            CurrentGameName = gameName;
+            if (processHandle == IntPtr.Zero || baseAddress == IntPtr.Zero)
+                return;
 
-                gameStats.StatsUpdated += OnGameStatsUpdated;
-                gameStats.StartUpdating();
-            }
+            if (!plugins.TryGetValue(gameName, out var plugin))
+                throw new NotSupportedException($"Game {gameName} is not supported");
+
+            gameStats = plugin.Create(processHandle, baseAddress);
+
+            gameStats.StatsUpdated += OnGameStatsUpdated;
+            gameStats.StartUpdating();
+        }
+
+        public string GetCurrentGameName()
+        {
+            return CurrentGameName;
         }
 
         // ==========MY NOTES==============

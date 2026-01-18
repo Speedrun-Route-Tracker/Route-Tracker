@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Route_Plugin_Base;
 
 namespace Route_Tracker
 {
@@ -40,8 +41,10 @@ namespace Route_Tracker
                     foreach (string line in File.ReadAllLines(routePath))
                     {
                         string[] parts = line.Split('\t');
-                        if (parts.Length >= 6)
+                        Console.WriteLine(parts.Length);
+                        if (parts.Length > 6)
                         {
+                            Console.WriteLine("In this if condition 2");
                             string displayText = parts[0].Trim();
                             string collectibleType = parts[1].Trim().ToLowerInvariant();
 
@@ -70,6 +73,23 @@ namespace Route_Tracker
                             }
 
                             entries.Add(entry);
+                        }
+                        else if (parts.Length > 0)
+                        {
+                            Console.WriteLine("In this if condition");
+                            if (parts[0] != "Name")
+                            {
+                                string displayText = parts[0].Trim();
+                                string collectibleType = parts.Length > 1 ? parts[1].Trim().ToLowerInvariant() : string.Empty;
+                                string conditionValue = parts.Length > 2 ? parts[2].Trim() : string.Empty;
+
+                                RouteEntry entry = new(displayText, collectibleType, conditionValue);
+                                entries.Add(entry);
+                                Console.WriteLine("End");
+                            } else
+                            {
+                                continue;
+                            }
                         }
                         else
                         {
