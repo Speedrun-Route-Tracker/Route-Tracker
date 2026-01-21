@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
+﻿using System.Diagnostics;
 using Route_Plugin_Base;
 
 namespace Route_Tracker
@@ -41,10 +38,9 @@ namespace Route_Tracker
                     foreach (string line in File.ReadAllLines(routePath))
                     {
                         string[] parts = line.Split('\t');
-                        Console.WriteLine(parts.Length);
-                        if (parts.Length > 6)
+                        if (filename.Contains("AC4"))
                         {
-                            Console.WriteLine("In this if condition 2");
+                            Debug.WriteLine("In this if condition 2");
                             string displayText = parts[0].Trim();
                             string collectibleType = parts[1].Trim().ToLowerInvariant();
 
@@ -74,9 +70,9 @@ namespace Route_Tracker
 
                             entries.Add(entry);
                         }
-                        else if (parts.Length > 0)
+                        else if (parts.Length >= 3)
                         {
-                            Console.WriteLine("In this if condition");
+                            Debug.WriteLine("In this if condition");
                             if (parts[0] != "Name")
                             {
                                 string displayText = parts[0].Trim();
@@ -85,7 +81,7 @@ namespace Route_Tracker
 
                                 RouteEntry entry = new(displayText, collectibleType, conditionValue);
                                 entries.Add(entry);
-                                Console.WriteLine("End");
+                                Debug.WriteLine("End");
                             } else
                             {
                                 continue;

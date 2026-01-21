@@ -1,10 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
-using System.Windows.Forms;
-using System.IO;
-using Route_AC4;
 using Route_Plugin_Base;
 
 namespace Route_Tracker
@@ -383,8 +377,13 @@ namespace Route_Tracker
             bool anyChanges = false;
 
             // Only check for 100% completion in AC4
-            bool isAC4Game = gameConnectionManager?.GameStats is GameStats;
+            bool isAC4Game = false;
+            string? gameTitle = gameConnectionManager.GetCurrentGameName();
             bool isGameCompleted = false;
+            if (gameTitle == "Assassins Creed 4")
+            {
+                isAC4Game = true;
+            }
 
             if (isAC4Game)
             {

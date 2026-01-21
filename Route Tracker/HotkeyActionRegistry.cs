@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Windows.Forms;
-using Route_Tracker.Properties;
+﻿using Route_Tracker.Properties;
 
 namespace Route_Tracker
 {

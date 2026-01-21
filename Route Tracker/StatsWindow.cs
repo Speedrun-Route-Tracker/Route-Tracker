@@ -1,8 +1,4 @@
-﻿using System;
-using System.Windows.Forms;
-using System.Drawing;
-
-namespace Route_Tracker
+﻿namespace Route_Tracker
 {
     public partial class StatsWindow : Form
     {

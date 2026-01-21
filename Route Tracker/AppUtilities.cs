@@ -1,10 +1,4 @@
-﻿using System;
-using System.Drawing;
-using System.Windows.Forms;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace Route_Tracker
+﻿namespace Route_Tracker
 {
     // ==========MY NOTES==============
     // This makes everything look consistent with the dark theme

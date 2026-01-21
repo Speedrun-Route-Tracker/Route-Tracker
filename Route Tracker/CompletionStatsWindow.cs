@@ -1,8 +1,4 @@
-﻿using System;
-using System.Drawing;
-using System.Windows.Forms;
-
-namespace Route_Tracker
+﻿namespace Route_Tracker
 {
     public class CompletionStatsWindow : Form
     {

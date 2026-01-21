@@ -1,7 +1,3 @@
-using System;
-using System.Windows.Forms;
-using Route_Tracker.Properties;
-
 namespace Route_Tracker
 {
     // ==========MY NOTES==============

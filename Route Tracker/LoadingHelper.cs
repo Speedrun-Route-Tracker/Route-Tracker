@@ -1,8 +1,4 @@
-﻿using System;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-
-namespace Route_Tracker
+﻿namespace Route_Tracker
 {
     // ==========MY NOTES==============
     // Helper class to easily show/hide loading spinner during operations

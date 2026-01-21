@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using Route_AC4;
-using Route_Plugin_Base;
+﻿using Route_Plugin_Base;
 
 namespace Route_Tracker
 {
@@ -13,7 +9,10 @@ namespace Route_Tracker
     public class CompletionManager
     {
         private readonly GameConnectionManager _connection;
-
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Interoperability", "IDE0290",
+        Justification = "it breaks everything")]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Interoperability", "IDE0079",
+        Justification = "it breaks everything")]
         public CompletionManager(GameConnectionManager connection)
         {
             _connection = connection;

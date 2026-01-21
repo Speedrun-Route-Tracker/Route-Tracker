@@ -1,6 +1,3 @@
-using System;
-using System.Windows.Forms;
-
 namespace Route_Tracker
 {
     public partial class LayoutSettingsForm : Form

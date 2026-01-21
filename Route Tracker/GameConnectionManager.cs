@@ -35,6 +35,7 @@ namespace Route_Tracker
             {
                 { "Assassin's Creed 4", new Route_AC4.AC4Plugin() },
                 { "God of War 2018", new Route_GoW.GoWPlugin() }
+                // Add new plugins here as needed
             };
         }
 

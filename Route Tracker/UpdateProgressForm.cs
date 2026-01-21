@@ -1,7 +1,4 @@
-﻿using System;
-using System.Windows.Forms;
-
-namespace Route_Tracker
+﻿namespace Route_Tracker
 {
     public partial class UpdateProgressForm : Form
     {

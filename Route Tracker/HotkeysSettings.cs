@@ -1,6 +1,4 @@
-﻿using System;
-using System.Windows.Forms;
-using Route_Tracker.Properties;
+﻿using Route_Tracker.Properties;
 using System.Runtime.InteropServices;
 
 namespace Route_Tracker

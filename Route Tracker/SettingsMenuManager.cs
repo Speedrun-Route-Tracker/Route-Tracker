@@ -1,9 +1,5 @@
-using System;
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.Versioning;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 using Route_Tracker.Properties;
 
 namespace Route_Tracker

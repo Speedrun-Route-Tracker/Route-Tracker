@@ -1,14 +1,5 @@
-﻿using System;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+﻿using System.Runtime.Versioning;
 using Route_Tracker.Properties;
-using System.Net.Http;
-using System.Text.Json;
-using System.IO.Compression;
 using Route_Plugin_Base;
 
 namespace Route_Tracker

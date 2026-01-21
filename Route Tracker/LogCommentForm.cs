@@ -1,8 +1,4 @@
-﻿using System;
-using System.Drawing;
-using System.Windows.Forms;
-
-namespace Route_Tracker
+﻿namespace Route_Tracker
 {
     // ==========FORMAL COMMENT=========
     // Simple form for collecting optional user comments when sending logs
