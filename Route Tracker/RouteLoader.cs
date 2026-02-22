@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 using Route_Plugin_Base;
 
 namespace Route_Tracker
@@ -35,61 +36,121 @@ namespace Route_Tracker
                 {
                     LoggingSystem.LogInfo($"Loading route file: {filename}");
 
-                    foreach (string line in File.ReadAllLines(routePath))
+                    var lines = File.ReadAllLines(routePath);
+                    for (int i = 0; i < lines.Length; i++)
                     {
-                        string[] parts = line.Split('\t');
-                        if (filename.Contains("AC4"))
+                        string rawLine = lines[i];
+
+                        // Skip blank lines
+                        if (string.IsNullOrWhiteSpace(rawLine))
+                            continue;
+
+                        // We'll allow merging multiple physical lines into one logical record
+                        // if the initial split doesn't produce enough columns.
+                        string buffer = rawLine;
+                        string[] parts = buffer.Split('\t');
+
+                        // Determine expected columns for this file type
+                        bool isAc4File = filename.Contains("ac4");
+                        int expectedCols = isAc4File ? 6 : 3;
+
+                        // Safety: limit how many physical lines we will merge to avoid runaway reads
+                        int mergeCount = 0;
+                        const int mergeLimit = 50;
+
+                        while (parts.Length < expectedCols && i + 1 < lines.Length && mergeCount < mergeLimit)
                         {
-                            Debug.WriteLine("In this if condition 2");
-                            string displayText = parts[0].Trim();
-                            string collectibleType = parts[1].Trim().ToLowerInvariant();
-
-                            bool conditionParsed = int.TryParse(parts[2].Trim(), out int conditionValue);
-                            if (!conditionParsed)
-                            {
-                                LoggingSystem.LogWarning($"Invalid condition value in route entry: {line}");
-                                continue;
-                            }
-
-                            string coordinates = parts[3].Trim();
-                            string location = parts[4].Trim();
-
-                            bool locationConditionParsed = int.TryParse(parts[5].Trim(), out int locationCondition);
-                            if (!locationConditionParsed)
-                            {
-                                LoggingSystem.LogWarning($"Invalid location condition value in route entry: {line}");
-                                continue;
-                            }
-
-                            RouteEntry entry = new(displayText, collectibleType, conditionValue, location, locationCondition);
-
-                            if (!string.IsNullOrWhiteSpace(coordinates))
-                            {
-                                entry.Coordinates = coordinates;
-                            }
-
-                            entries.Add(entry);
+                            // Append next physical line as part of this logical entry (preserve newline)
+                            i++;
+                            mergeCount++;
+                            buffer = buffer + Environment.NewLine + lines[i];
+                            parts = buffer.Split('\t');
                         }
-                        else if (parts.Length >= 3)
+
+                        if (parts.Length < expectedCols)
                         {
-                            Debug.WriteLine("In this if condition");
-                            if (parts[0] != "Name")
+                            LoggingSystem.LogWarning($"Skipping malformed route starting at line {i - mergeCount + 1}: insufficient columns after merging {mergeCount} lines. Buffer: {buffer}");
+                            continue;
+                        }
+
+                        try
+                        {
+                            if (isAc4File)
                             {
+                                // AC4 route format requires 6 columns (Name, Type, Condition, Coordinates, Location, Location Condition)
                                 string displayText = parts[0].Trim();
-                                string collectibleType = parts.Length > 1 ? parts[1].Trim().ToLowerInvariant() : string.Empty;
-                                string conditionValue = parts.Length > 2 ? parts[2].Trim() : string.Empty;
+                                if (string.IsNullOrEmpty(displayText))
+                                {
+                                    LoggingSystem.LogWarning($"Skipping AC4 route entry (empty display text). Buffer start line: {i - mergeCount + 1}");
+                                    continue;
+                                }
 
-                                RouteEntry entry = new(displayText, collectibleType, conditionValue);
+                                string collectibleType = parts[1].Trim();
+                                if (!int.TryParse(parts[2].Trim(), out int conditionValue))
+                                {
+                                    LoggingSystem.LogWarning($"Invalid condition value on buffer starting line {i - mergeCount + 1}: '{parts[2]}'. Buffer: {buffer}");
+                                    continue;
+                                }
+
+                                string coordinates = parts[3].Trim();
+                                string location = parts[4].Trim();
+
+                                if (!int.TryParse(parts[5].Trim(), out int locationCondition))
+                                {
+                                    LoggingSystem.LogWarning($"Invalid location condition on buffer starting line {i - mergeCount + 1}: '{parts[5]}'. Buffer: {buffer}");
+                                    continue;
+                                }
+
+                                var entry = new RouteEntry(displayText, collectibleType, conditionValue, location, locationCondition);
+
+                                if (!string.IsNullOrWhiteSpace(coordinates))
+                                {
+                                    entry.Coordinates = coordinates;
+                                }
+
                                 entries.Add(entry);
-                                Debug.WriteLine("End");
-                            } else
+
+                                if (mergeCount > 0)
+                                    LoggingSystem.LogInfo($"Merged {mergeCount + 1} lines into one AC4 entry starting at line {i - mergeCount + 1}");
+                            }
+                            else
                             {
-                                continue;
+                                // Generic TSV with at least 3 columns: Name, Type, Condition
+                                string firstCell = parts[0].Trim();
+                                if (string.Equals(firstCell, "Name", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    continue; // skip header
+                                }
+
+                                string displayText = firstCell;
+                                if (string.IsNullOrEmpty(displayText))
+                                {
+                                    LoggingSystem.LogWarning($"Skipping route entry with empty name. Buffer start line: {i - mergeCount + 1}");
+                                    continue;
+                                }
+
+                                string collectibleType = parts.Length > 1 ? parts[1].Trim() : string.Empty;
+                                string conditionRaw = parts.Length > 2 ? parts[2].Trim() : string.Empty;
+
+                                if (int.TryParse(conditionRaw, out int conditionValue))
+                                {
+                                    var entry = new RouteEntry(displayText, collectibleType, conditionValue);
+                                    entries.Add(entry);
+                                }
+                                else
+                                {
+                                    var entry = new RouteEntry(displayText, collectibleType, conditionRaw);
+                                    entries.Add(entry);
+                                }
+
+                                if (mergeCount > 0)
+                                    LoggingSystem.LogInfo($"Merged {mergeCount + 1} lines into one generic entry starting at line {i - mergeCount + 1}");
                             }
                         }
-                        else
+                        catch (Exception exLine)
                         {
-                            LoggingSystem.LogWarning($"Invalid route entry format (insufficient columns): {line}");
+                            LoggingSystem.LogWarning($"Error parsing merged buffer starting at line {i - mergeCount + 1}: {exLine.Message}. Buffer: {buffer}");
+                            continue;
                         }
                     }
 

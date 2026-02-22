@@ -235,6 +235,8 @@ namespace Route_Tracker
 
             if (!plugins.TryGetValue(gameName, out var plugin))
                 throw new NotSupportedException($"Game {gameName} is not supported");
+            else
+                Debug.WriteLine("loaded plugin successfully");
 
             gameStats = plugin.Create(processHandle, baseAddress);
 
