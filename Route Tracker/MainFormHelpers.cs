@@ -193,16 +193,13 @@ namespace Route_Tracker
 
                 if (openDialog.ShowDialog(mainForm) == DialogResult.OK)
                 {
-                    LoadingHelper.ExecuteWithSpinner(mainForm, () =>
-                    {
-                        mainForm.SetRouteManager(new RouteManager(openDialog.FileName, mainForm.GameConnectionManager));
-                        mainForm.LoadRouteDataPublic();
-                        mainForm.UpdateCurrentLocationLabel();
+                    mainForm.SetRouteManager(new RouteManager(openDialog.FileName, mainForm.GameConnectionManager));
+                    mainForm.LoadRouteDataPublic();
+                    mainForm.UpdateCurrentLocationLabel();
 
-                        string fileName = Path.GetFileName(openDialog.FileName);
-                        MessageBox.Show($"Route loaded successfully: {fileName}", "Route Loaded",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }, "Loading Route File...");
+                    string fileName = Path.GetFileName(openDialog.FileName);
+                    MessageBox.Show($"Route loaded successfully: {fileName}", "Route Loaded",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)
@@ -231,14 +228,11 @@ namespace Route_Tracker
                     return;
                 }
 
-                LoadingHelper.ExecuteWithSpinner(mainForm, () =>
+                if (routeManager.LoadProgress(mainForm.routeGrid, mainForm))
                 {
-                    if (routeManager.LoadProgress(mainForm.routeGrid, mainForm))
-                    {
-                        MessageBox.Show("Progress loaded successfully.", "Load Complete",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                }, "Loading Progress...");
+                    MessageBox.Show("Progress loaded successfully.", "Load Complete",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
             }
             catch (Exception ex)
             {
@@ -274,12 +268,9 @@ namespace Route_Tracker
 
                 if (result == DialogResult.Yes)
                 {
-                    LoadingHelper.ExecuteWithSpinner(mainForm, () =>
-                    {
-                        routeManager.ResetProgress(mainForm.routeGrid);
-                        MessageBox.Show("Progress has been reset.", "Reset Complete",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }, "Resetting Progress...");
+                    routeManager.ResetProgress(mainForm.routeGrid);
+                    MessageBox.Show("Progress has been reset.", "Reset Complete",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)

@@ -15,10 +15,28 @@ namespace Route_Tracker
         // FIXED: Now properly manages loading spinner to prevent conflicts
         public static void LoadRouteData(MainForm mainForm, RouteManager? routeManager, DataGridView routeGrid, SettingsManager settingsManager)
         {
-            LoadingHelper.ExecuteWithSpinner(mainForm, () =>
+            try
             {
+                // Call core loader directly — spinner removed.
                 LoadRouteDataCore(mainForm, routeManager, routeGrid, settingsManager);
-            }, "Loading Route Data...");
+            }
+            catch (Exception ex)
+            {
+                LoggingSystem.LogError($"LoadRouteData failed: {ex.Message}", ex);
+                // Keep user-visible feedback when route load fails
+                try
+                {
+                    MessageBox.Show(mainForm,
+                        $"Failed to load route: {ex.Message}",
+                        "Load Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+                catch
+                {
+                    // If UI is unavailable, just log
+                }
+            }
         }
 
         // ==========MY NOTES==============
@@ -80,16 +98,14 @@ namespace Route_Tracker
         Justification = "because i said so")]
         public static void UpdateRouteCompletionStatus(RouteManager? routeManager, DataGridView routeGrid, GameStatsEventArgs stats, Label completionLabel, SettingsManager settingsManager)
         {
-            // FIXED: Don't update if a loading spinner is active to prevent conflicts
-            if (IsSpinnerActive(routeGrid.FindForm()))
-                return;
+            // Spinner removed — update always proceeds.
+            if (routeGrid == null) return;
 
             // Suspend layout to prevent scroll jumping during updates
             routeGrid.SuspendLayout();
 
             try
             {
-
                 bool changed = routeManager?.UpdateCompletionStatus(routeGrid, stats) ?? false;
 
                 // ONLY UPDATE UI IF SOMETHING ACTUALLY CHANGED
@@ -104,9 +120,7 @@ namespace Route_Tracker
 
                     UpdateCompletionStatsIfVisible(routeManager);
 
-                    // Apply sorting without triggering additional scroll events
-                    /*var currentMode = settingsManager.GetSortingMode();
-                    SortingManager.ApplySortingQuiet(routeGrid, currentMode);*/
+                    // Sorting/scroll logic unchanged
                 }
             }
             finally
@@ -114,22 +128,6 @@ namespace Route_Tracker
                 // Always resume layout
                 routeGrid.ResumeLayout(true);
             }
-        }
-
-        // ==========MY NOTES==============
-        // Helper method to check if a loading spinner is currently active
-        // Prevents UI operations from interfering with loading operations
-        private static bool IsSpinnerActive(Form? form)
-        {
-            if (form == null) return false;
-
-            // Check if any child control is a LoadingSpinner and is visible
-            foreach (Control control in form.Controls)
-            {
-                if (control is LoadingSpinner spinner && spinner.Visible)
-                    return true;
-            }
-            return false;
         }
         #endregion
 
@@ -1345,7 +1343,7 @@ namespace Route_Tracker
                     {
                         var obj = orderMethod.Invoke(provider, null);
                         if (obj is IEnumerable<string> seq)
-                            preferredOrder = seq.ToList();
+                            preferredOrder = [.. seq];
                     }
 
                     MethodInfo? mapMethod = provider.GetType().GetMethod("GetStatsDisplayMap", Type.EmptyTypes);
