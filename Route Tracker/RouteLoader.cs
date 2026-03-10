@@ -51,7 +51,7 @@ namespace Route_Tracker
                         string[] parts = buffer.Split('\t');
 
                         // Determine expected columns for this file type
-                        bool isAc4File = filename.Contains("ac4");
+                        bool isAc4File = filename.Contains("AC4", StringComparison.OrdinalIgnoreCase);
                         int expectedCols = isAc4File ? 6 : 3;
 
                         // Safety: limit how many physical lines we will merge to avoid runaway reads
