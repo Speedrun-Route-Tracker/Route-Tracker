@@ -8,6 +8,10 @@
         #region App Information (from AppTheme.cs)
         public const string Version = "v1.05";
         public const string GitHubRepo = "Speedrun-Route-Tracker/Route-Tracker";
+        // dev Email
+        public const string RouteEmail = "TpRouteTrackerApp@gmail.com";
+        public const string PrimaryDevEmail = "topredninja@gmail.com";
+        public const string BackupDevEmail = "hjdomangue@outlook.com";
         #endregion
 
         // Colors

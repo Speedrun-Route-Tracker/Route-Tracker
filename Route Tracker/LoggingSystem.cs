@@ -1,6 +1,11 @@
 using System.Net;
 using System.Net.Mail;
 using System.Text;
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 
 namespace Route_Tracker
 {
@@ -17,36 +22,31 @@ namespace Route_Tracker
         private static readonly string LogsFolder;
         private static readonly string CurrentLogFile;
         private static readonly string LastVersionFile;
-        
-        // Email configuration
-        private const string SmtpServer = "smtp.gmail.com";
-        private const int SmtpPort = 587;
-        private const string SenderEmail = "TpRouteTrackerApp@gmail.com";
-        private const string SenderPassword = "cjut ymzr citu xvij";
-        private const string PrimaryRecipient = "topredninja@gmail.com";
-        private const string FallbackRecipient = "hjdomangue@outlook.com";
-        
+        private static readonly string discordTag = "NotTpRedNinja\r\ntprednlnja";
+        private static readonly string serverInvite = "https://discord.gg/ncBSpUS8De";
+
         // Developer device detection
         private static readonly string[] DeveloperDeviceNames = ["TpRedNinja"];
 
-        // Testing flags - REMOVE THESE FOR PRODUCTION
-        private static readonly bool IsTestMode = Environment.GetEnvironmentVariable("ROUTE_TRACKER_TEST_MODE") == "true";
-        private static readonly bool ForceEmailSend = Environment.GetEnvironmentVariable("ROUTE_TRACKER_FORCE_EMAIL") == "true";
-        
         static LoggingSystem()
         {
-            // Use the same folder as SearchHistoryManager for consistency
             LogsFolder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "RouteTracker",
-                "Route Tracker json files"
-            );
-            
-            Directory.CreateDirectory(LogsFolder);
-            
+                "Route Tracker json files");
+
+            try
+            {
+                Directory.CreateDirectory(LogsFolder);
+            }
+            catch
+            {
+                // best-effort, later writes will catch errors
+            }
+
             CurrentLogFile = Path.Combine(LogsFolder, $"RouteTracker_v{AppTheme.Version}_Log.txt");
             LastVersionFile = Path.Combine(LogsFolder, "LastVersion.txt");
-            
+
             InitializeLogFile();
         }
         #endregion
@@ -193,16 +193,88 @@ namespace Route_Tracker
         }
         #endregion
 
-        #region Developer Device Detection
-        // ==========MY NOTES==============
-        // Checks if running on developer's machine to skip email sending
+        #region Exit / Reporting Flow (email removed)
+        // Called on application exit. Instead of emailing logs, prompt user with Discord/server info
+        public static async Task HandleApplicationExit()
+        {
+            try
+            {
+                if (!HasLogContent())
+                {
+                    LogInfo("No significant log content - skipping exit prompt");
+                    return;
+                }
+
+                // If developer device, skip prompting users
+                if (IsRunningOnDeveloperDevice())
+                {
+                    LogInfo("Developer device detected - skipping user prompt on exit");
+                    return;
+                }
+
+                // Non-blocking UI prompt: advise user to report via Discord and offer to open logs folder
+                var prompt = $"Route Tracker detected diagnostic logs that may help with issues.\n\n" +
+                             $"If you'd like to report a problem, please contact me on Discord: {discordTag}\n" +
+                             $"Or join my server: {serverInvite}\n\n" +
+                             "Would you like to open the logs folder so you can attach the log file when reporting?";
+
+                var result = MessageBox.Show(prompt, "Report an Issue", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+
+                if (result == DialogResult.Yes)
+                {
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = LogsFolder,
+                            UseShellExecute = true
+                        });
+                        LogInfo("User opened logs folder from exit prompt");
+                    }
+                    catch (Exception ex)
+                    {
+                        LogWarning($"Failed to open logs folder: {ex.Message}");
+                        MessageBox.Show($"Could not open logs folder: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }
+
+                var prompt2 = "Would you like to clear the log file?";
+                var result2 = MessageBox.Show(prompt2, "Clear log file?", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                if (result2 == DialogResult.Yes)
+                {
+                    ClearLogFile();
+                }
+            }
+            catch (Exception ex)
+            {
+                LogError("Failed during application exit handling", ex);
+            }
+
+            await Task.CompletedTask;
+        }
+
+        private static bool HasLogContent()
+        {
+            try
+            {
+                if (!File.Exists(CurrentLogFile)) return false;
+                string content = File.ReadAllText(CurrentLogFile);
+                return content.Contains("ERROR:") || content.Contains("WARNING:") || content.Length > 500;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+        #endregion
+
+        #region Misc Helpers
         private static bool IsRunningOnDeveloperDevice()
         {
             try
             {
                 string currentDeviceName = Environment.MachineName;
-                
-                foreach (string devName in DeveloperDeviceNames)
+                foreach (var devName in DeveloperDeviceNames)
                 {
                     if (string.Equals(currentDeviceName, devName, StringComparison.OrdinalIgnoreCase))
                     {
@@ -210,299 +282,15 @@ namespace Route_Tracker
                         return true;
                     }
                 }
-                
                 return false;
             }
             catch (Exception ex)
             {
                 LogError("Failed to detect device name", ex);
-                return false; // Assume not developer device if detection fails
-            }
-        }
-        #endregion
-
-        #region Email Functionality
-        // ==========MY NOTES==============
-        // Main method called when app closes - prompts user and sends log if consented
-        public static async Task HandleApplicationExit()
-        {
-            try
-            {
-                // Skip email sending if on developer device (unless forced for testing)
-                if (IsRunningOnDeveloperDevice() && !ForceEmailSend)
-                {
-                    LogInfo("Skipping email prompt - running on developer device");
-                    return;
-                }
-
-                // Check if there's anything worth sending
-                if (!HasLogContent())
-                {
-                    LogInfo("No significant log content - skipping email prompt");
-                    return;
-                }
-
-                // In test mode, log but don't actually send emails
-                if (IsTestMode)
-                {
-                    LogInfo("TEST MODE: Would prompt user for email consent here");
-                    return;
-                }
-
-                // Prompt user for consent
-                bool userConsented = ShowEmailConsentDialog();
-                if (!userConsented)
-                {
-                    LogInfo("User declined to send log file");
-                    return;
-                }
-
-                // Get optional user comment
-                string userComment = GetUserComment();
-                
-                // Attempt to send email
-                bool emailSent = await TrySendLogEmail(userComment);
-                
-                if (emailSent)
-                {
-                    // Ask if user wants to clear the log file
-                    bool clearLog = ShowClearLogDialog();
-                    if (clearLog)
-                    {
-                        ClearLogFile();
-                    }
-                }
-                else
-                {
-                    // Show manual contact information
-                    ShowManualContactDialog();
-                }
-            }
-            catch (Exception ex)
-            {
-                LogError("Failed during application exit handling", ex);
-            }
-        }
-
-        // ==========MY NOTES==============
-        // Checks if the log file has content worth sending
-        private static bool HasLogContent()
-        {
-            try
-            {
-                if (!File.Exists(CurrentLogFile))
-                    return false;
-
-                string content = File.ReadAllText(CurrentLogFile);
-                
-                // Check for errors or warnings (not just session starts)
-                return content.Contains("ERROR:") || content.Contains("WARNING:") || 
-                       content.Length > 500; // Or if log is substantial
-            }
-            catch
-            {
                 return false;
             }
         }
 
-        // ==========MY NOTES==============
-        // Shows privacy-aware consent dialog for email sending
-        private static bool ShowEmailConsentDialog()
-        {
-            var result = MessageBox.Show(
-                "Route Tracker would like to send error logs to the developer to help improve the application.\n\n" +
-                "The log file contains:\n" +
-                "• Application errors and diagnostic information\n" +
-                "• Timestamps of when events occurred\n" +
-                "• No personal information or game data\n\n" +
-                "This data will only be used for debugging and improving the application.\n\n" +
-                "Do you consent to sending this log file?",
-                "Send Error Log to Developer",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            return result == DialogResult.Yes;
-        }
-
-        // ==========MY NOTES==============
-        // Gets optional comment from user
-        private static string GetUserComment()
-        {
-            using var commentForm = new LogCommentForm();
-            if (commentForm.ShowDialog() == DialogResult.OK)
-            {
-                return commentForm.UserComment;
-            }
-            return string.Empty;
-        }
-
-        // ==========MY NOTES==============
-        // Attempts to send the log file via email with fallback options
-        private static async Task<bool> TrySendLogEmail(string userComment)
-        {
-            try
-            {
-                // Try primary email first
-                bool primarySuccess = await SendEmailTo(PrimaryRecipient, userComment);
-                if (primarySuccess)
-                {
-                    LogInfo("Log successfully sent to primary email");
-                    return true;
-                }
-
-                LogWarning("Primary email failed, trying fallback");
-
-                // Try fallback email
-                bool fallbackSuccess = await SendEmailTo(FallbackRecipient, userComment);
-                if (fallbackSuccess)
-                {
-                    LogInfo("Log successfully sent to fallback email");
-                    return true;
-                }
-
-                LogWarning("Fallback email failed, trying user email option");
-
-                // Try user's email as last resort
-                return await TryUserEmailOption(userComment);
-            }
-            catch (Exception ex)
-            {
-                LogError("Failed to send log email", ex);
-                return false;
-            }
-        }
-
-        // ==========MY NOTES==============
-        // Sends email to specific recipient
-        private static async Task<bool> SendEmailTo(string recipient, string userComment)
-        {
-            try
-            {
-                using var client = new SmtpClient(SmtpServer, SmtpPort)
-                {
-                    EnableSsl = true,
-                    Credentials = new NetworkCredential(SenderEmail, SenderPassword)
-                };
-
-                using var message = new MailMessage
-                {
-                    From = new MailAddress(SenderEmail, "Route Tracker App"),
-                    Subject = $"Route Tracker {AppTheme.Version} Error Log - {DateTime.Now:yyyy-MM-dd}",
-                    Body = CreateEmailBody(userComment),
-                    IsBodyHtml = false
-                };
-
-                message.To.Add(recipient);
-
-                // Attach log file
-                if (File.Exists(CurrentLogFile))
-                {
-                    message.Attachments.Add(new Attachment(CurrentLogFile));
-                }
-
-                await client.SendMailAsync(message);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                LogError($"Failed to send email to {recipient}", ex);
-                return false;
-            }
-        }
-
-        // ==========MY NOTES==============
-        // Creates the email body with user comment and system info
-        private static string CreateEmailBody(string userComment)
-        {
-            var body = new StringBuilder();
-            body.AppendLine($"Route Tracker {AppTheme.Version} Error Log");
-            body.AppendLine($"Sent on: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            body.AppendLine($"Device: {Environment.MachineName}");
-            body.AppendLine($"OS: {Environment.OSVersion}");
-            body.AppendLine($".NET Version: {Environment.Version}");
-            body.AppendLine();
-
-            if (!string.IsNullOrWhiteSpace(userComment))
-            {
-                body.AppendLine("User Comment:");
-                body.AppendLine(userComment);
-                body.AppendLine();
-            }
-
-            body.AppendLine("Please find the detailed log file attached.");
-            body.AppendLine();
-            body.AppendLine("This email was sent automatically with user consent from Route Tracker.");
-
-            return body.ToString();
-        }
-
-        // ==========MY NOTES==============
-        // Handles user email option as last resort
-        private static Task<bool> TryUserEmailOption(string userComment)
-        {
-            var result = MessageBox.Show(
-                "Both developer email addresses failed to receive the log.\n\n" +
-                "As a last option, would you like to try sending from your own email address?\n" +
-                "(This will open your default email client)",
-                "Try User Email",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            if (result == DialogResult.Yes)
-            {
-                bool success = TryOpenEmailClient(userComment);
-                return Task.FromResult(success);
-            }
-            else
-            {
-                return Task.FromResult(false);
-            }
-        }
-
-        // ==========MY NOTES==============
-        // Opens user's email client with pre-filled message
-        private static bool TryOpenEmailClient(string userComment)
-        {
-            try
-            {
-                string subject = Uri.EscapeDataString($"Route Tracker {AppTheme.Version} Error Log");
-                string body = Uri.EscapeDataString($"Please find attached log file.\n\nUser Comment:\n{userComment}");
-                string mailto = $"mailto:{PrimaryRecipient}?subject={subject}&body={body}";
-
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = mailto,
-                    UseShellExecute = true
-                });
-
-                MessageBox.Show(
-                    $"Please attach the log file from:\n{CurrentLogFile}\n\nThen send the email.",
-                    "Attach Log File",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                LogError("Failed to open email client", ex);
-                return false;
-            }
-        }
-
-        // ==========MY NOTES==============
-        // Shows dialog asking if user wants to clear log after successful send
-        private static bool ShowClearLogDialog()
-        {
-            var result = MessageBox.Show(
-                "Log file sent successfully!\n\n" +
-                "Would you like to clear the log file to start fresh?",
-                "Clear Log File",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            return result == DialogResult.Yes;
-        }
 
         // ==========MY NOTES==============
         // Clears the current log file
@@ -511,7 +299,7 @@ namespace Route_Tracker
             try
             {
                 File.WriteAllText(CurrentLogFile, 
-                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Log file cleared after successful email send\n");
+                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Log file cleared\n");
                 LogInfo("Log file cleared at user request");
             }
             catch (Exception ex)
@@ -524,14 +312,12 @@ namespace Route_Tracker
         // Shows manual contact information when email fails
         private static void ShowManualContactDialog()
         {
-            MessageBox.Show(
-                "Unable to send the log file automatically.\n\n" +
-                "Please send the log file manually to 'TpRedNinja' on Discord.\n" +
+            var prompt = $"Please send the log file manually to me on Discord. @ {discordTag}\n" +
                 "Send a friend request first, then try to send the log file.\n\n" +
-                $"Log file location:\n{CurrentLogFile}",
-                "Manual Contact Required",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+                $"Alternatively, you can join my server and @ me and share the log file in their: {serverInvite}\n\n" +
+                $"Log file location:\n{CurrentLogFile}";
+
+            MessageBox.Show(prompt, "Report an Issue", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
         }
         #endregion
 
@@ -541,19 +327,6 @@ namespace Route_Tracker
         public static void ShowManualSendOption()
         {
             ShowManualContactDialog();
-        }
-        #endregion
-
-        #region Testing Helpers
-        // ==========MY NOTES==============
-        // TESTING ONLY: Simulates various log events for testing
-        public static void SimulateTestEvents()
-        {
-            LogInfo("=== TESTING: Simulating various log events ===");
-            LogInfo("This is a test info message");
-            LogWarning("This is a test warning message");
-            LogError("This is a test error message", new Exception("Test exception for logging"));
-            LogInfo("=== TESTING: Simulation complete ===");
         }
         #endregion
     }
