@@ -8,9 +8,6 @@ namespace Route_Tracker
     {
         public static async Task CheckForUpdatesAsync()
         {
-            if (Properties.Settings.Default.DevMode)
-                return;
-
             if (!Properties.Settings.Default.CheckForUpdateOnStartup)
                 return;
 
@@ -372,48 +369,6 @@ namespace Route_Tracker
             settingsMenuItem.DropDownItems.Add(checkForUpdatesMenuItem);
         }
 
-        public static void AddDevModeMenuItem(ToolStripMenuItem settingsMenuItem)
-        {
-            var devModeMenuItem = new ToolStripMenuItem("Enable Dev Mode")
-            {
-                CheckOnClick = true,
-                Checked = Properties.Settings.Default.DevMode
-            };
-            devModeMenuItem.CheckedChanged += (s, e) =>
-            {
-                if (devModeMenuItem.Checked)
-                {
-                    using var passForm = new DevPasscodeForm();
-                    if (passForm.ShowDialog() == DialogResult.OK)
-                    {
-                        if (passForm.Passcode == "1289")
-                        {
-                            Properties.Settings.Default.DevMode = true;
-                            Properties.Settings.Default.Save();
-                            MessageBox.Show("Dev Mode enabled. Update checks will be skipped.", "Dev Mode",
-                                MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        }
-                        else
-                        {
-                            devModeMenuItem.Checked = false;
-                            MessageBox.Show("Incorrect passcode.", "Dev Mode",
-                                MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        }
-                    }
-                    else
-                    {
-                        devModeMenuItem.Checked = false;
-                    }
-                }
-                else
-                {
-                    Properties.Settings.Default.DevMode = false;
-                    Properties.Settings.Default.Save();
-                    MessageBox.Show("Dev Mode disabled.", "Dev Mode",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-            };
-            settingsMenuItem.DropDownItems.Add(devModeMenuItem);
-        }
+        
     }
 }

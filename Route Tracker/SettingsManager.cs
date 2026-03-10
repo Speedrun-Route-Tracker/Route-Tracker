@@ -96,7 +96,6 @@ namespace Route_Tracker
                     HotkeysEnabled = Settings.Default.HotkeysEnabled,
                     AlwaysOnTop = Settings.Default.AlwaysOnTop,
                     CheckForUpdateOnStartup = Settings.Default.CheckForUpdateOnStartup,
-                    DevMode = Settings.Default.DevMode,
                     BackupTimestamp = DateTime.Now,
                     AppVersion = AppTheme.Version,
                     LayoutMode = Settings.Default.LayoutMode,
@@ -164,7 +163,6 @@ namespace Route_Tracker
                 Settings.Default.HotkeysEnabled = backup.HotkeysEnabled;
                 Settings.Default.AlwaysOnTop = backup.AlwaysOnTop;
                 Settings.Default.CheckForUpdateOnStartup = backup.CheckForUpdateOnStartup;
-                Settings.Default.DevMode = backup.DevMode;
                 Settings.Default.LayoutMode = backup.LayoutMode;
                 Settings.Default.ShortLoad = backup.ShortLoad;
                 Settings.Default.ShortSave = backup.ShortSave;

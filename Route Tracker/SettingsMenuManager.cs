@@ -14,7 +14,6 @@ namespace Route_Tracker
             ToolStripMenuItem settingsMenuItem = new("Settings");
 
             UpdateManager.AddUpdateCheckMenuItem(settingsMenuItem);
-            UpdateManager.AddDevModeMenuItem(settingsMenuItem);
 
             // Auto-Start Game UI
             mainForm.autoStartGameComboBox = new ToolStripComboBox
