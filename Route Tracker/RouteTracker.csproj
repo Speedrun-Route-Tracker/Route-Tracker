@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>RouteTracker</RootNamespace>
+    <AssemblyName>RouteTracker</AssemblyName>
+    <ApplicationIcon>Assets\ProjectIcon_Main.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The update check compares this against the latest GitHub release. Bump it on every release. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Product>Speedrun Route Tracker</Product>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RouteTracker.Core\RouteTracker.Core.csproj" />
+    <ProjectReference Include="..\Route-Plugin-Base\Route-Plugin-Base.csproj" />
+
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\*.ico" />
+  </ItemGroup>
+
+  <!-- Optional, for local development: if plugin projects are cloned into ..\Plugins\ and built, copy them next to the exe
+       (and into the publish folder) so the app finds them in Plugins\. Nothing happens when that folder does not exist. -->
+  <Target Name="CopyBundledPlugins" AfterTargets="Build">
+    <PropertyGroup>
+      <PluginsRoot>$(MSBuildThisFileDirectory)..\Plugins\</PluginsRoot>
+    </PropertyGroup>
+    <ItemGroup>
+      <Ac4Output Include="$(PluginsRoot)Route-AC4\bin\$(Configuration)\$(TargetFramework.Replace('-windows',''))\**\*"
+                 Exclude="$(PluginsRoot)Route-AC4\bin\**\*.pdb;$(PluginsRoot)Route-AC4\bin\**\Route-Plugin-Base.*" />
+      <GowOutput Include="$(PluginsRoot)Route-GoW\bin\$(Configuration)\$(TargetFramework.Replace('-windows',''))\**\*"
+                 Exclude="$(PluginsRoot)Route-GoW\bin\**\*.pdb;$(PluginsRoot)Route-GoW\bin\**\Route-Plugin-Base.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(Ac4Output)" DestinationFiles="@(Ac4Output->'$(OutDir)Plugins\Route-AC4\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(GowOutput)" DestinationFiles="@(GowOutput->'$(OutDir)Plugins\Route-GoW\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyBundledPluginsToPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <BuiltPlugins Include="$(OutDir)Plugins\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(BuiltPlugins)" DestinationFiles="@(BuiltPlugins->'$(PublishDir)Plugins\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

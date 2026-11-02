@@ -1,51 +1,34 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.12.35514.174
+VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route Tracker", "Route Tracker\Route Tracker.csproj", "{CDA44B7F-D5AC-450A-923C-9D9F83E50051}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-Plugin-Base", "Route-Plugin-Base\Route-Plugin-Base.csproj", "{103164BB-4546-47CF-8CE7-33D1C09CD36B}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}"
-	ProjectSection(SolutionItems) = preProject
-		Adding a new game (Experience).md = Adding a new game (Experience).md
-		Copilot rules.md = Copilot rules.md
-		Generating code rules.md = Generating code rules.md
-		Stuff to add.md = Stuff to add.md
-	EndProjectSection
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RouteTracker.Core", "RouteTracker.Core\RouteTracker.Core.csproj", "{B4B94BB0-F634-4551-A9B1-B2AD4A91714F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-Plugin-Base", "..\PluginBase\Route-Plugin-Base.csproj", "{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-AC4", "..\AC4\Route-AC4.csproj", "{FA666737-059A-6226-8625-E94872255B4E}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-GoW", "..\GOW2018\Route-GoW.csproj", "{EC612256-A688-0CAC-2826-87F50C3212AF}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "RouteTracker", "RouteTracker\RouteTracker.csproj", "{5B29953B-DA2E-41A2-9961-CB6BA119D02B}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
-	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{CDA44B7F-D5AC-450A-923C-9D9F83E50051}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{CDA44B7F-D5AC-450A-923C-9D9F83E50051}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{CDA44B7F-D5AC-450A-923C-9D9F83E50051}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{CDA44B7F-D5AC-450A-923C-9D9F83E50051}.Release|Any CPU.Build.0 = Release|Any CPU
-		{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{1838F73E-7BD9-7DD0-8FA2-45ECEAF7003B}.Release|Any CPU.Build.0 = Release|Any CPU
-		{FA666737-059A-6226-8625-E94872255B4E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{FA666737-059A-6226-8625-E94872255B4E}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{FA666737-059A-6226-8625-E94872255B4E}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{FA666737-059A-6226-8625-E94872255B4E}.Release|Any CPU.Build.0 = Release|Any CPU
-		{EC612256-A688-0CAC-2826-87F50C3212AF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{EC612256-A688-0CAC-2826-87F50C3212AF}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{EC612256-A688-0CAC-2826-87F50C3212AF}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{EC612256-A688-0CAC-2826-87F50C3212AF}.Release|Any CPU.Build.0 = Release|Any CPU
-	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
-	GlobalSection(ExtensibilityGlobals) = postSolution
-		SolutionGuid = {5CCEE8A1-9689-40AC-A840-A2CBE6CCFD18}
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{103164BB-4546-47CF-8CE7-33D1C09CD36B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{103164BB-4546-47CF-8CE7-33D1C09CD36B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{103164BB-4546-47CF-8CE7-33D1C09CD36B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{103164BB-4546-47CF-8CE7-33D1C09CD36B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B4B94BB0-F634-4551-A9B1-B2AD4A91714F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B4B94BB0-F634-4551-A9B1-B2AD4A91714F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B4B94BB0-F634-4551-A9B1-B2AD4A91714F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B4B94BB0-F634-4551-A9B1-B2AD4A91714F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5B29953B-DA2E-41A2-9961-CB6BA119D02B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B29953B-DA2E-41A2-9961-CB6BA119D02B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B29953B-DA2E-41A2-9961-CB6BA119D02B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5B29953B-DA2E-41A2-9961-CB6BA119D02B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

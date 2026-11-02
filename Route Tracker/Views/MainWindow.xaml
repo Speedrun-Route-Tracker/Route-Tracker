@@ -1,0 +1,315 @@
+<Window x:Class="RouteTracker.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="clr-namespace:RouteTracker.Models;assembly=RouteTracker.Core"
+        Title="Speedrun Route Tracker"
+        Style="{StaticResource {x:Type Window}}"
+        Icon="pack://application:,,,/Assets/ProjectIcon_Main.ico"
+        MinWidth="{Binding MinWindowWidth}" MinHeight="260" FontSize="{Binding FontSize}"
+        AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver"
+        Topmost="{Binding IsAlwaysOnTop}">
+
+    <Window.Resources>
+        <!-- Right-click menu of the toolbar, the summary and the status bar. It is the way back to Settings when
+             the toolbar is hidden, and a quick way to switch layout. -->
+        <ContextMenu x:Key="LayoutMenu" x:Shared="False"
+                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+            <MenuItem Header="Settings..." Command="{Binding OpenSettingsCommand}"/>
+            <MenuItem Header="Layout: Normal" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Normal}"/>
+            <MenuItem Header="Layout: Compact" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Compact}"/>
+            <MenuItem Header="Layout: Mini" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Mini}"/>
+            <MenuItem Header="Layout: Overlay" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Overlay}"/>
+        </ContextMenu>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!--
+            Top row, same order as the original app:
+            Settings | game (plugin) | Stats drop-down | search | type filter | Clear
+        -->
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1" Padding="14,10"
+                Visibility="{Binding ShowTopBar, Converter={StaticResource BoolToVisibility}}" ContextMenu="{StaticResource LayoutMenu}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Visibility="{Binding ShowToolbar, Converter={StaticResource BoolToVisibility}}" Content="Settings" Padding="14,6" Command="{Binding OpenSettingsCommand}"/>
+
+                <!-- Game / plugin picker. The grey text only shows while nothing is picked. -->
+                <Grid Grid.Column="1" Visibility="{Binding ShowToolbar, Converter={StaticResource BoolToVisibility}}" Margin="10,0,0,0" Width="200">
+                    <ComboBox ItemsSource="{Binding Plugins}" SelectedItem="{Binding SelectedPlugin}" DisplayMemberPath="Name"/>
+                    <TextBlock Text="Select a game..." Margin="11,0,30,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedTextBlock}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedPlugin}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                <Button Grid.Column="2" Visibility="{Binding ShowToolbar, Converter={StaticResource BoolToVisibility}}" Content="Plugins..." Margin="6,0,0,0" Padding="12,6" Command="{Binding OpenPluginsCommand}"/>
+                <Button Grid.Column="3" Visibility="{Binding ShowToolbar, Converter={StaticResource BoolToVisibility}}" Content="Load Route..." Margin="6,0,0,0" Padding="12,6" Command="{Binding OpenRouteFileCommand}"
+                        ToolTip="Open a .tsv or .csv route file and track it by hand with the hotkeys (you can also drop a file on the window)"/>
+
+                <!-- Stats drop-down: ticking opens the window, unticking (or closing the window) clears the tick. -->
+                <Grid Grid.Column="4" Visibility="{Binding ShowToolbar, Converter={StaticResource BoolToVisibility}}" Margin="16,0,0,0">
+                    <ToggleButton x:Name="StatsToggle" Content="Stats  &#x25BE;" Padding="14,6">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=StatsPopup}" Value="True">
+                                        <Setter Property="IsHitTestVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                    <Popup x:Name="StatsPopup" PlacementTarget="{Binding ElementName=StatsToggle}" Placement="Bottom"
+                           StaysOpen="False" AllowsTransparency="True"
+                           IsOpen="{Binding IsChecked, ElementName=StatsToggle, Mode=TwoWay}">
+                        <Border Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderStrongBrush}"
+                                BorderThickness="1" CornerRadius="4" Margin="0,2,0,0" Padding="12,8" MinWidth="150">
+                            <StackPanel>
+                                <CheckBox Content="Game Stats" IsChecked="{Binding IsGameStatsOpen}" Margin="0,4"/>
+                                <CheckBox Content="Route Stats" IsChecked="{Binding IsRouteStatsOpen}" Margin="0,4"/>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <!-- Search box with a history drop-down -->
+                <Grid Grid.Column="5" Visibility="{Binding ShowSearchAndFilter, Converter={StaticResource BoolToVisibility}}" Margin="16,0,0,0" MinWidth="160">
+                    <TextBox x:Name="SearchBox" Padding="8,5,28,5" VerticalContentAlignment="Center"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             KeyDown="SearchBox_KeyDown" LostFocus="SearchBox_LostFocus"/>
+                    <!-- The caret sits at the left padding of the box; the hint starts just after it so they never overlap. -->
+                    <TextBlock Text="Search..." Margin="15,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedTextBlock}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SearchText}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <ToggleButton x:Name="HistoryToggle" HorizontalAlignment="Right" Width="26" Content="&#x25BE;" Padding="0"
+                                  ToolTip="Search history">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=HistoryPopup}" Value="True">
+                                        <Setter Property="IsHitTestVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                    <Popup x:Name="HistoryPopup" PlacementTarget="{Binding ElementName=SearchBox}" Placement="Bottom"
+                           StaysOpen="False" AllowsTransparency="True"
+                           IsOpen="{Binding IsChecked, ElementName=HistoryToggle, Mode=TwoWay}">
+                        <Border Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderStrongBrush}"
+                                BorderThickness="1" CornerRadius="4" Margin="0,2,0,0" MinWidth="200" MaxHeight="260">
+                            <Grid>
+                                <ListBox x:Name="HistoryList" ItemsSource="{Binding SearchHistory}" BorderThickness="0"
+                                         SelectionChanged="HistoryList_SelectionChanged"/>
+                                <TextBlock Text="No searches yet" Margin="12,10">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource MutedTextBlock}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SearchHistory.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <!-- Type filter -->
+                <Grid Grid.Column="6" Visibility="{Binding ShowSearchAndFilter, Converter={StaticResource BoolToVisibility}}" Margin="8,0,0,0">
+                    <ToggleButton x:Name="FilterToggle" Padding="14,6" MinWidth="120" Content="{Binding FilterLabel}">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=FilterPopup}" Value="True">
+                                        <Setter Property="IsHitTestVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                    <Popup x:Name="FilterPopup" PlacementTarget="{Binding ElementName=FilterToggle}" Placement="Bottom"
+                           StaysOpen="False" AllowsTransparency="True"
+                           IsOpen="{Binding IsChecked, ElementName=FilterToggle, Mode=TwoWay}">
+                        <Border Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderStrongBrush}"
+                                BorderThickness="1" CornerRadius="4" Margin="0,2,0,0" MinWidth="170" MaxHeight="320" Padding="12,8">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding TypeFilters}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,4"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <Button Grid.Column="7" Visibility="{Binding ShowSearchAndFilter, Converter={StaticResource BoolToVisibility}}" Content="Clear" Margin="8,0,0,0" Padding="14,6" Command="{Binding ClearFiltersCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- Summary: completion, current location and a progress bar. Right-click for Settings and layouts. -->
+        <Border Grid.Row="1" Padding="18,14,18,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                Visibility="{Binding ShowSummaryArea, Converter={StaticResource BoolToVisibility}}" ContextMenu="{StaticResource LayoutMenu}" Background="Transparent">
+            <StackPanel>
+                <Grid Visibility="{Binding ShowSummary, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding CompletionText}" FontSize="{Binding SummaryFontSize}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{Binding CurrentLocationText}" FontSize="{Binding SummaryFontSize}"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedTextBlock}">
+                                <Setter Property="Margin" Value="36,0,0,0"/>
+                                <Style.Triggers>
+                                    <!-- Narrow layouts put the location under the completion text. -->
+                                    <DataTrigger Binding="{Binding IsSummaryStacked}" Value="True">
+                                        <Setter Property="Grid.Column" Value="0"/>
+                                        <Setter Property="Grid.Row" Value="1"/>
+                                        <Setter Property="Grid.ColumnSpan" Value="2"/>
+                                        <Setter Property="Margin" Value="0,2,0,0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                <ProgressBar Margin="0,10,0,0" Height="6" Minimum="0" Maximum="100" Visibility="{Binding ShowProgressBar, Converter={StaticResource BoolToVisibility}}"
+                             Value="{Binding RouteStats.Percent, Mode=OneWay}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Route list. It fills the whole area between the summary and the status bar. Rows have a divider line and
+             alternating shading so each entry is easy to tell apart. The checkbox on the right only shows the state:
+             entries are completed, skipped and undone with the hotkeys, not with the mouse. -->
+        <Grid Grid.Row="2" Background="{DynamicResource SurfaceBrush}">
+            <ListBox x:Name="RouteList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" AlternationCount="2">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                        <!-- Right-click an entry: "Mark as completed" is ticked while it is completed, click it again to untick. -->
+                        <Setter Property="ContextMenu">
+                            <Setter.Value>
+                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <MenuItem Header="Mark as completed" IsChecked="{Binding IsCompleted, Mode=OneWay}"
+                                              Command="{Binding ToggleCommand}"/>
+                                </ContextMenu>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                <Setter Property="Background" Value="{DynamicResource RowAltBrush}"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="Label" Text="{Binding DisplayText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="18,10"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Type}" Margin="0,0,18,0" VerticalAlignment="Center"
+                                       Style="{StaticResource MutedTextBlock}"
+                                       Visibility="{Binding DataContext.ShowType, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVisibility}}"/>
+
+                            <!-- Display only: not clickable and not focusable (use the right-click menu or the hotkeys). -->
+                            <Border Grid.Column="2" Width="56" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0"
+                                    IsHitTestVisible="False"
+                                    Visibility="{Binding DataContext.ShowCheckboxes, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVisibility}}">
+                                <Path x:Name="Mark" Data="M0,6 L5,11 L14,0" Stroke="{DynamicResource AccentBrush}" StrokeThickness="3"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </Border>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSkipped}" Value="True">
+                                <Setter TargetName="Label" Property="TextDecorations" Value="Strikethrough"/>
+                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
+                                <Setter TargetName="Label" Property="Opacity" Value="0.6"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Shown when nothing is in the list -->
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                       IsHitTestVisible="False" Text="Pick a game, or load a route file (Load Route... or drop a .tsv / .csv here).">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource MutedTextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <!-- Status bar -->
+        <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0" Padding="18,6" Background="{DynamicResource SurfaceBrush}"
+                Visibility="{Binding ShowStatusBar, Converter={StaticResource BoolToVisibility}}" ContextMenu="{StaticResource LayoutMenu}">
+            <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedTextBlock}" TextTrimming="CharacterEllipsis"/>
+        </Border>
+    </Grid>
+</Window>
