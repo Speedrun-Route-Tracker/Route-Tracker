@@ -364,3 +364,5 @@ FodyWeavers.xsd
 
 # dont track plugins folder
 /Plugins/
+
+*.local.sln
