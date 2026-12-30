@@ -31,7 +31,6 @@ namespace RouteTracker
                 new PluginManager(_log),
                 _log,
                 new SearchHistoryManager(_log),
-                new ProgressManager(_log),
                 new UpdateManager(_log),
                 windows,
                 new DispatcherSynchronizationContext(Dispatcher));

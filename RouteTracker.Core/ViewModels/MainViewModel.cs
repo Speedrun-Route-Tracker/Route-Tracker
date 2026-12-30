@@ -12,7 +12,7 @@ namespace RouteTracker.ViewModels
 {
     /// <summary>
     ///  Everything the main window shows and does: the active plugin, the route list with its search, type filter
-    ///  and sorting, manual complete/skip/undo, and saving progress.
+    ///  and sorting, and manual complete/skip/undo.
     /// </summary>
     public sealed class MainViewModel : ObservableObject, IDisposable
     {
@@ -20,7 +20,6 @@ namespace RouteTracker.ViewModels
         private readonly PluginManager _plugins;
         private readonly LoggingManager _log;
         private readonly SearchHistoryManager _history;
-        private readonly ProgressManager _progress;
         private readonly UpdateManager _updates;
         private readonly PluginRunner _runner;
         private readonly IWindowService _windows;
@@ -45,7 +44,6 @@ namespace RouteTracker.ViewModels
             PluginManager plugins,
             LoggingManager log,
             SearchHistoryManager history,
-            ProgressManager progress,
             UpdateManager updates,
             IWindowService windows,
             SynchronizationContext? uiContext)
@@ -54,7 +52,6 @@ namespace RouteTracker.ViewModels
             _plugins = plugins;
             _log = log;
             _history = history;
-            _progress = progress;
             _updates = updates;
             _windows = windows;
 
@@ -298,11 +295,10 @@ namespace RouteTracker.ViewModels
                 await CheckForUpdatesAsync();
         }
 
-        /// <summary>Stop the plugin and write everything to disk. Call when the window closes.</summary>
+        /// <summary>Stop the plugin and save the settings. Call when the window closes.</summary>
         public void Shutdown()
         {
             _runner.StopAsync().GetAwaiter().GetResult();
-            SaveProgress();
             _plugins.SetActivePlugin(null);
             _activePlugin = null;
             _settingsManager.Save();
@@ -341,7 +337,6 @@ namespace RouteTracker.ViewModels
                     return;
 
                 await _runner.StopAsync();
-                SaveProgress();
 
                 _activePlugin = null;
                 _allItems.Clear();
@@ -362,7 +357,6 @@ namespace RouteTracker.ViewModels
                     _activePlugin = plugin;
                     lock (plugin.RouteLock)
                     {
-                        _progress.Load(plugin.Name, plugin.Route);
                         BuildItems(plugin);
                     }
                     _runner.Start(plugin);
@@ -466,18 +460,7 @@ namespace RouteTracker.ViewModels
         {
             ApplyView();
             RefreshSummary();
-            SaveProgress();
             ScrollToFirstIncomplete();
-        }
-
-        private void SaveProgress()
-        {
-            IPluginBase? plugin = _activePlugin;
-            if (plugin == null)
-                return;
-
-            lock (plugin.RouteLock)
-                _progress.Save(plugin.Name, plugin.Route);
         }
 
         #endregion
@@ -881,7 +864,6 @@ namespace RouteTracker.ViewModels
                     item.Refresh();
             }
 
-            _progress.Delete(plugin.Name);
             ApplyView();
             RefreshSummary();
         }

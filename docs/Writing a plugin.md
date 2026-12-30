@@ -123,8 +123,7 @@ A TSV (tab separated) or CSV file. Columns are detected by position:
 |rest|Ignored by the generic loader. Optional header names `Location` / `Coordinates` are read if a header row exists|
 
 A header row is optional (it is skipped when its first cell is "Name"). Other columns are ignored by `RouteFileParser`; read them yourself if your plugin needs them (the AC4 plugin has its own
-loader for its Condition / Location Condition columns). Progress is saved by entry number + name + type, so do not reorder
-or rename entries of a route that people are already using.
+loader for its Condition / Location Condition columns).
 
 ## 5\. Test it
 

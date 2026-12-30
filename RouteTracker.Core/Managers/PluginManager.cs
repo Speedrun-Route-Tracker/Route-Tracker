@@ -187,7 +187,7 @@ namespace RouteTracker.Managers
             }
         }
 
-        // Progress is saved by id, so every part needs one. Plugins that do not number their route get 1..n.
+        // Undo picks the last entry by id, so every part needs one. Plugins that do not number their route get 1..n.
         private static void EnsureIds(List<RoutePart> route)
         {
             if (route.Any(p => p.Id == 0))
