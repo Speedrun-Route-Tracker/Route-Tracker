@@ -79,6 +79,11 @@ namespace RouteTracker.Models
 
         public double WindowWidth { get; set; } = 1060;
         public double WindowHeight { get; set; } = 720;
+        
+        public LayoutSettings Clone()
+        {
+            return (LayoutSettings)MemberwiseClone();
+        } 
 
         /// <summary>The settings of a ready-made layout (including its window size).</summary>
         public static LayoutSettings ForPreset(LayoutPreset preset) => preset switch
@@ -170,5 +175,17 @@ namespace RouteTracker.Models
         public HotkeySettings Hotkeys { get; set; } = new();
 
         public LayoutSettings Layout { get; set; } = new();
+
+        /// <summary>The user's own layout, kept while a ready-made one is in use. Null until there is one.</summary>
+        public LayoutSettings? CustomLayout { get; set; } = null;
+
+        /// <summary>Call before replacing Layout, so a custom layout is not lost.</summary>
+        public void RememberCustomLayout() 
+        { 
+            if (Layout.Preset == LayoutPreset.Custom)
+            {
+                CustomLayout = Layout.Clone();
+            }
+        }
     }
 }

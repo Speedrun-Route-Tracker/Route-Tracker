@@ -19,6 +19,7 @@
             <MenuItem Header="Layout: Compact" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Compact}"/>
             <MenuItem Header="Layout: Mini" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Mini}"/>
             <MenuItem Header="Layout: Overlay" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Overlay}"/>
+            <MenuItem Header="Layout: Custom" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Custom}"/>
         </ContextMenu>
     </Window.Resources>
 
