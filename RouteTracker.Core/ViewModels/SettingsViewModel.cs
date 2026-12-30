@@ -65,6 +65,8 @@ namespace RouteTracker.ViewModels
         private bool _showType, _showCheckboxes, _stackSummary, _slimWindow;
         private TextSize _textSize;
         private bool _loadingPreset;
+        private readonly LayoutSettings? _customLayout;
+        private bool _customPicked;
         private readonly Action<AppTheme>? _previewTheme;
         private bool _hotkeysEnabled;
         private bool _globalHotkeys;
@@ -79,6 +81,7 @@ namespace RouteTracker.ViewModels
             _theme = settings.Theme;
             _previewTheme = previewTheme;
             LoadLayout(settings.Layout);
+            _customLayout = settings.Layout.Preset == LayoutPreset.Custom ? settings.Layout : settings.CustomLayout;
             _hotkeysEnabled = settings.Hotkeys.Enabled;
             _globalHotkeys = settings.Hotkeys.Global;
             _useSelectedEntry = settings.Hotkeys.UseSelectedEntry;
@@ -163,9 +166,11 @@ namespace RouteTracker.ViewModels
             {
                 if (!SetProperty(ref _layoutPreset, value))
                     return;
-
+                _customPicked = value == LayoutPreset.Custom && _customLayout != null;
                 if (value != LayoutPreset.Custom)
                     LoadLayout(LayoutSettings.ForPreset(value));
+                else if (_customLayout != null)
+                    LoadLayout(_customLayout);
             }
         }
 
@@ -281,7 +286,14 @@ namespace RouteTracker.ViewModels
                 layout.WindowHeight = preset.WindowHeight;
             }
 
+            if (_customPicked && settings.Layout.Preset != LayoutPreset.Custom)
+            {
+                layout.WindowWidth = _customLayout!.WindowWidth;
+                layout.WindowHeight = _customLayout!.WindowHeight;
+            }
+
             layout.Normalize();
+            settings.RememberCustomLayout();
             settings.Layout = layout;
         }
     }

@@ -19,6 +19,7 @@
             <MenuItem Header="Layout: Compact" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Compact}"/>
             <MenuItem Header="Layout: Mini" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Mini}"/>
             <MenuItem Header="Layout: Overlay" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Overlay}"/>
+            <MenuItem Header="Layout: Custom" Command="{Binding SetLayoutPresetCommand}" CommandParameter="{x:Static models:LayoutPreset.Custom}"/>
         </ContextMenu>
     </Window.Resources>
 
@@ -201,7 +202,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock Text="{Binding CompletionText}" FontSize="{Binding SummaryFontSize}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="{Binding CurrentLocationText}" FontSize="{Binding SummaryFontSize}"
+                    <TextBlock Text="{Binding CurrentLocationText}" FontSize="{Binding SummaryFontSize}"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource MutedTextBlock}">

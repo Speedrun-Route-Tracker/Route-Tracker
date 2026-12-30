@@ -128,12 +128,15 @@ namespace RouteTracker.ViewModels
                 OnPropertyChanged(name);
         }
 
+        public event EventHandler? WindowSizeNeeded;
+        
         private void SetLayoutPreset(LayoutPreset preset)
         {
-            if (preset == LayoutPreset.Custom)
-                return;
-
-            Settings.Layout = LayoutSettings.ForPreset(preset);
+            WindowSizeNeeded?.Invoke(this, EventArgs.Empty);
+            Settings.RememberCustomLayout(); // Keep the custom layout before it gets replaced.
+            LayoutSettings layout = preset == LayoutPreset.Custom ? Settings.CustomLayout?.Clone() ?? Settings.Layout.Clone() : LayoutSettings.ForPreset(preset);
+            layout.Preset = preset;
+            Settings.Layout = layout;
             Settings.Layout.Normalize();
             _settingsManager.Save();
             RaiseLayoutChanged();
@@ -805,6 +808,7 @@ namespace RouteTracker.ViewModels
 
         private void OpenSettings()
         {
+            WindowSizeNeeded?.Invoke(this, EventArgs.Empty);
             SettingsViewModel viewModel = new(Settings, ResetProgress, () => _windows.OpenFolder(_log.LogsFolder), _windows.ApplyTheme);
             if (!_windows.ShowSettingsDialog(viewModel))
             {
@@ -812,14 +816,15 @@ namespace RouteTracker.ViewModels
                 return;
             }
 
-            LayoutPreset previousPreset = Settings.Layout.Preset;
+            double previousWidth = Settings.Layout.WindowWidth;
+            double previousHeight = Settings.Layout.WindowHeight;
             SortMode previousSortMode = Settings.SortMode;
             viewModel.ApplyTo(Settings);
             _settingsManager.Save();
             _windows.ApplyTheme(Settings.Theme);
 
             RaiseLayoutChanged();
-            if (Settings.Layout.Preset != previousPreset && Settings.Layout.Preset != LayoutPreset.Custom)
+            if (Settings.Layout.WindowWidth != previousWidth || Settings.Layout.WindowHeight != previousHeight)
                 WindowSizeRequested?.Invoke(this, EventArgs.Empty);
 
             IsAlwaysOnTop = Settings.AlwaysOnTop;

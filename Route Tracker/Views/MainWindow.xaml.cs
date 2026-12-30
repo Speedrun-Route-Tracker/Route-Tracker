@@ -35,6 +35,11 @@ namespace RouteTracker.Views
                 Width = viewModel.WindowWidth;
                 Height = viewModel.WindowHeight;
             };
+            viewModel.WindowSizeNeeded += (_, _) =>
+            {
+                if (WindowState == WindowState.Normal)
+                    viewModel.RememberWindowSize(ActualWidth, ActualHeight);
+            };
             viewModel.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(MainViewModel.IsSlimWindow))
