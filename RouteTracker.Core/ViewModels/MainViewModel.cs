@@ -12,7 +12,7 @@ namespace RouteTracker.ViewModels
 {
     /// <summary>
     ///  Everything the main window shows and does: the active plugin, the route list with its search, type filter
-    ///  and sorting, and manual complete/skip/undo.
+    ///  and sorting, manual complete/skip/undo, and saving those manual changes.
     /// </summary>
     public sealed class MainViewModel : ObservableObject, IDisposable
     {
@@ -20,6 +20,7 @@ namespace RouteTracker.ViewModels
         private readonly PluginManager _plugins;
         private readonly LoggingManager _log;
         private readonly SearchHistoryManager _history;
+        private readonly ProgressManager _progress;
         private readonly UpdateManager _updates;
         private readonly PluginRunner _runner;
         private readonly IWindowService _windows;
@@ -44,6 +45,7 @@ namespace RouteTracker.ViewModels
             PluginManager plugins,
             LoggingManager log,
             SearchHistoryManager history,
+            ProgressManager progress,
             UpdateManager updates,
             IWindowService windows,
             SynchronizationContext? uiContext)
@@ -52,6 +54,7 @@ namespace RouteTracker.ViewModels
             _plugins = plugins;
             _log = log;
             _history = history;
+            _progress = progress;
             _updates = updates;
             _windows = windows;
 
@@ -357,6 +360,7 @@ namespace RouteTracker.ViewModels
                     _activePlugin = plugin;
                     lock (plugin.RouteLock)
                     {
+                        _progress.Load(plugin.Name, plugin.Route);
                         BuildItems(plugin);
                     }
                     _runner.Start(plugin);
@@ -393,6 +397,8 @@ namespace RouteTracker.ViewModels
             {
                 if (RouteWasReplaced(plugin))
                 {
+                    // A reloaded route has new entries, so the manual changes have to be put back on them.
+                    _progress.Load(plugin.Name, plugin.Route);
                     BuildItems(plugin);
                     changed = true;
                 }
@@ -493,6 +499,7 @@ namespace RouteTracker.ViewModels
             {
                 change(item.Part);
                 item.Refresh();
+                _progress.Save(plugin.Name, plugin.Route);
             }
 
             OnRouteStateChanged(plugin);
@@ -862,6 +869,8 @@ namespace RouteTracker.ViewModels
 
                 foreach (RouteItemViewModel item in _allItems)
                     item.Refresh();
+
+                _progress.Save(plugin.Name, plugin.Route);
             }
 
             ApplyView();

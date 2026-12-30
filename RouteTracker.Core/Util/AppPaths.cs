@@ -10,6 +10,7 @@ namespace RouteTracker.Util
         public static string SettingsFile => Path.Combine(BaseDirectory, "settings.yaml");
         public static string LogsDirectory => Path.Combine(BaseDirectory, "Logs");
         public static string PluginsDirectory => Path.Combine(BaseDirectory, "Plugins");
+        public static string ProgressDirectory => Path.Combine(BaseDirectory, "Progress");
 
         public static string SearchHistoryDirectory => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

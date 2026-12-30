@@ -27,7 +27,7 @@ No plugin for your game? Use **Load Route...** and tick entries off yourself. Se
 ### Tracking
 - **Save reading:** plugins read the game's save file, so entries tick themselves off without touching the game. The save is read even when the game is not running.
 - **Hand tracking:** complete, skip and undo entries with hotkeys or the right-click menu. Entries completed by hand stay completed.
-- **Any route file:** open a `.tsv` / `.csv` file or drop it on the window.
+- **Any route file:** open a `.tsv` / `.csv` file or drop it on the window. Entries you complete or skip by hand are restored the next time.
 - **Route reloading:** the AC4 plugin has a route drop-down to swap routes on the fly and an optional auto reload when the route file changes.
 
 ### Interface
@@ -44,6 +44,7 @@ No plugin for your game? Use **Load Route...** and tick entries off yourself. Se
 
 ### Data
 - Settings are saved in `settings.yaml` next to the exe (a damaged file is kept as `settings.yaml.bad` and replaced by defaults).
+- Entries you completed or skipped by hand are saved in `Progress/`. Progress read from the game is not saved.
 - Logs are kept in `Logs/` (the 10 newest runs).
 
 ---

@@ -10,8 +10,8 @@ namespace Route_Plugin_Base
         public required bool IsCompleted { get; set; } = false;
 
         /// <summary>
-        ///  Stable position of the part in the route file (1-based). The host numbers parts for you if
-        ///  you leave this at 0.
+        ///  Stable position of the part in the route file (1-based). Used to save and restore skipped and
+        ///  manually completed parts, so it must not change between runs. The host numbers parts for you if you leave this at 0.
         /// </summary>
         public int Id { get; set; }
 
