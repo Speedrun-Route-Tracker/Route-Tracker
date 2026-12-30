@@ -19,7 +19,7 @@ namespace RouteTracker.Routes
         /// <summary>Full path of the route file this route was read from.</summary>
         public string FilePath { get; }
 
-        // The name also decides the progress file name, so the same file always gets its progress back.
+        // The name also decides the progress file name, so the same file always gets its manual changes back.
         public override string Name => $"Route file: {Path.GetFileNameWithoutExtension(FilePath)}";
         public override string GameName => Path.GetFileName(FilePath);
         public override Version Version => new(1, 0, 0);
