@@ -8,10 +8,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RouteTracker.Core", "RouteT
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RouteTracker", "Route Tracker\RouteTracker.csproj", "{8FCC2FCE-2FAB-BF59-1A15-9365A1250A33}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-AC4", "Plugins\Route-AC4\Route-AC4.csproj", "{67DEAF35-2565-F13F-F0BA-AFABC68FAA62}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Route-GoW", "Plugins\Route-GoW\Route-GoW.csproj", "{1E974C12-558A-9E4E-0650-0C7730C233E1}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,14 +26,6 @@ Global
 		{8FCC2FCE-2FAB-BF59-1A15-9365A1250A33}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8FCC2FCE-2FAB-BF59-1A15-9365A1250A33}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8FCC2FCE-2FAB-BF59-1A15-9365A1250A33}.Release|Any CPU.Build.0 = Release|Any CPU
-		{67DEAF35-2565-F13F-F0BA-AFABC68FAA62}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{67DEAF35-2565-F13F-F0BA-AFABC68FAA62}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{67DEAF35-2565-F13F-F0BA-AFABC68FAA62}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{67DEAF35-2565-F13F-F0BA-AFABC68FAA62}.Release|Any CPU.Build.0 = Release|Any CPU
-		{1E974C12-558A-9E4E-0650-0C7730C233E1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{1E974C12-558A-9E4E-0650-0C7730C233E1}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{1E974C12-558A-9E4E-0650-0C7730C233E1}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{1E974C12-558A-9E4E-0650-0C7730C233E1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
